@@ -28,7 +28,13 @@ enum AssistantTool {
 
   forgetFact('forgetFact'),
 
-  runJavascript('runJavascript');
+  runJavascript('runJavascript'),
+
+  searchCardPack('searchCardPack'),
+
+  getCardPackItem('getCardPackItem'),
+
+  writeCardPack('writeCardPack');
 
   final String id;
 
@@ -61,8 +67,11 @@ AssistantToolTier assistantToolTier(
   .diaryOverview ||
   .listCategories ||
   .recallMemory ||
+  .searchCardPack ||
+  .getCardPackItem ||
   .runJavascript => .read,
   .updateDiary => _rewritesContent(args) ? .destructive : .write,
+  .writeCardPack ||
   .createDiary ||
   .createCategory ||
   .updateCategory ||

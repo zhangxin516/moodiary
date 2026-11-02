@@ -11,7 +11,10 @@ import 'src/presentation/assistant_setting_page.dart';
 import 'src/presentation/memory_list_page.dart';
 
 export 'src/data/assistant.dart';
+export 'src/data/card_pack_bridge.dart';
 export 'src/data/impl/rig_assistant.dart';
+export 'src/data/llm_provider_repository.dart' show LlmProviderRepository;
+export 'src/data/model_resolver.dart' show ModelResolver;
 export 'src/presentation/assistant_page.dart';
 export 'src/presentation/assistant_summary_tile.dart';
 

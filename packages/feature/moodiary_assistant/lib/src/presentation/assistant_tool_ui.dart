@@ -10,6 +10,21 @@ import 'package:mui/mui.dart';
 ) {
   final l10n = context.l10n;
   return switch (tool) {
+    .searchCardPack => (
+      icon: LucideIcons.walletMinimal,
+      title: l10n.assistant.toolCardPackSearchTitle,
+      description: l10n.assistant.toolCardPackSearchDes,
+    ),
+    .getCardPackItem => (
+      icon: LucideIcons.creditCard,
+      title: l10n.assistant.toolCardPackGetTitle,
+      description: l10n.assistant.toolCardPackGetDes,
+    ),
+    .writeCardPack => (
+      icon: LucideIcons.notebookPen,
+      title: l10n.assistant.toolCardPackWriteTitle,
+      description: l10n.assistant.toolCardPackWriteDes,
+    ),
     .runJavascript => (
       icon: LucideIcons.squareTerminal,
       title: l10n.assistant.toolJsTitle,

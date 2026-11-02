@@ -71,6 +71,12 @@ android {
         create("production") {
             dimension = "channel"
         }
+        // Same app, own package id: installs beside the official Moodiary build
+        // instead of fighting it over the signature of cn.yooss.moodiary.
+        create("own") {
+            dimension = "channel"
+            applicationIdSuffix = ".own"
+        }
         create("alpha") {
             dimension = "channel"
             applicationIdSuffix = ".alpha"

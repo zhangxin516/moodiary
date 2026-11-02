@@ -137,28 +137,31 @@ Future<void> _generate(
 }
 
 Future<List<_Entry>> _rust(Uri rustDir) async {
+  // cargo-about refuses to write into a pipe whenever it thinks the shell is
+  // PowerShell, so it writes to a file and we read that instead.
+  final dir = rustDir.toFilePath();
+  final out = File('$dir/.about-licenses.json');
   final ProcessResult proc;
   try {
-    proc = await Process.run('cargo', [
-      'about',
-      'generate',
-      '--format',
-      'json',
-    ], workingDirectory: rustDir.toFilePath());
+    proc = await Process.run(
+      'cargo',
+      ['about', 'generate', '--format', 'json', '-o', out.path],
+      workingDirectory: dir,
+    );
   } on ProcessException {
     throw StateError('cargo not found on PATH; install rustup.');
   }
-  if (proc.exitCode != 0) {
+  if (proc.exitCode != 0 || !out.existsSync()) {
     stderr.write(proc.stderr);
     throw StateError(
-      '`cargo about generate` failed in ${rustDir.toFilePath()}. '
+      '`cargo about generate` failed in $dir. '
       'Install it with `cargo install cargo-about --version 0.9.2 --locked`.',
     );
   }
 
-  final licenses =
-      (jsonDecode(proc.stdout as String) as Map<String, dynamic>)['licenses']
-          as List;
+  final payload = jsonDecode(await out.readAsString()) as Map<String, dynamic>;
+  out.deleteSync();
+  final licenses = payload['licenses'] as List;
   return [
     for (final l in licenses.cast<Map<String, dynamic>>())
       (

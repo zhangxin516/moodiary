@@ -21,6 +21,7 @@ export 'src/presentation/widget/category_drawer.dart';
 export 'src/presentation/widget/feed_view.dart';
 export 'src/presentation/widget/timeline_view.dart';
 export 'src/presentation/widget/view_mode_sheet.dart';
+export 'src/search_extra.dart';
 
 List<RouteBase> diaryRoutes() => [
   GoRoute(

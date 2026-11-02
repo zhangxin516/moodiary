@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fast_zip/fast_zip.dart' as archive;
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_platform/moodiary_platform.dart';
@@ -14,6 +14,31 @@ import 'package:moodiary_sync/src/data/model/manifest.dart';
 import 'package:moodiary_sync/src/data/sync.dart';
 import 'package:moodiary_sync/src/data/sync_stores.dart';
 import 'package:path/path.dart' as p;
+
+/// Extra files a feature may add to a backup.
+///
+/// Every call into an add-on is guarded by the archive: a broken add-on is
+/// skipped and the diary backup still completes. That is the whole point of
+/// this seam - the card pack rides along, it never takes the backup down.
+abstract interface class BackupAddon {
+  String get id;
+
+  /// Add entries to the archive being written.
+  Future<void> exportFiles(ArchiveSink sink);
+
+  /// Restore from an already extracted backup directory.
+  Future<void> restoreFiles(String extractDir);
+}
+
+/// Registry so features can opt in without the archive knowing about them.
+abstract final class BackupAddons {
+  static final List<BackupAddon> all = <BackupAddon>[];
+
+  static void register(BackupAddon addon) {
+    if (all.any((existing) => existing.id == addon.id)) return;
+    all.add(addon);
+  }
+}
 
 class LocalArchive {
   LocalArchive._();
@@ -32,8 +57,12 @@ class LocalArchive {
       await archive.FastZip.ensureInitialized();
       final zip = await archive.Zip.newInstance(filePath: zipPath);
       try {
+        final sink = _RustZipSink(zip);
+        // Add-ons write first, because writeArchive finishes the zip when it
+        // is done. Their entries are extra files nothing else depends on.
+        await _runAddons(sink, (addon) => addon.exportFiles(sink));
         await writeArchive(
-          sink: _RustZipSink(zip),
+          sink: sink,
           diaries: diaries,
           categories: categories,
           places: places,
@@ -50,6 +79,22 @@ class LocalArchive {
       zip.dispose();
       return zipPath;
     });
+  }
+
+  static Future<void> _runAddons(
+    ArchiveSink? sink,
+    Future<void> Function(BackupAddon addon) action,
+  ) async {
+    for (final addon in BackupAddons.all) {
+      try {
+        await action(addon);
+      } catch (error, stack) {
+        // Never let an add-on, or its data, fail the backup.
+        debugPrint(
+          'backup add-on "${addon.id}" skipped: $error\n$stack',
+        );
+      }
+    }
   }
 
   static String _fileName(DateTime now) {
@@ -250,7 +295,12 @@ class LocalArchive {
         password: password,
         cancel: cancel ?? archive.CancelToken(),
       );
-      return await importDirectory(extractDir.path, policy: policy);
+      final report = await importDirectory(extractDir.path, policy: policy);
+      await _runAddons(
+        null,
+        (addon) => addon.restoreFiles(extractDir.path),
+      );
+      return report;
     } finally {
       try {
         await extractDir.delete(recursive: true);

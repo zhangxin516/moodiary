@@ -6,9 +6,11 @@ import 'package:fast_image/fast_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:moodiary_assistant/moodiary_assistant.dart' show CardPackBridges;
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_di/moodiary_di.dart';
+import 'package:moodiary_diary/moodiary_diary.dart' show SearchExtraSources;
 import 'package:moodiary_editor/moodiary_editor.dart'
     show EditorMigrationService;
 import 'package:moodiary_export/moodiary_export.dart' show showDiaryShareSheet;
@@ -17,8 +19,12 @@ import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_migration/moodiary_migration.dart';
 import 'package:moodiary_mobile/app/boot_failure_page.dart';
 import 'package:moodiary_mobile/app/build_badge.dart';
+import 'package:moodiary_mobile/app/cardpack/card_pack_backup.dart';
+import 'package:moodiary_mobile/app/cardpack/card_pack_bridge_impl.dart';
+import 'package:moodiary_mobile/app/cardpack/card_pack_search.dart';
 import 'package:moodiary_mobile/app/di/bootstrap.dart';
 import 'package:moodiary_mobile/app/di/di.dart';
+import 'package:moodiary_mobile/app/glass_settings.dart';
 import 'package:moodiary_mobile/app/licenses.dart';
 import 'package:moodiary_mobile/app/lifecycle/app_lock_observer.dart';
 import 'package:moodiary_mobile/app/locale.dart';
@@ -34,6 +40,11 @@ Future<void> _initSystem() async {
 
   await bootstrapPlatform();
   await configureDependencies();
+  // The card pack rides along in backups; a failure here can never break one.
+  BackupAddons.register(const CardPackBackupAddon());
+  SearchExtraSources.register(const CardPackSearchSource());
+  // The assistant's card-pack tools go through this seam.
+  CardPackBridges.register(const CardPackBridgeImpl());
   await AppLockPin.load();
 
   try {
@@ -185,8 +196,9 @@ class Moodiary extends ConsumerWidget {
         return AnnotatedRegion(
           value: systemOverlayStyleOf(brightness),
           // ignore: deprecated_member_use
-          child: MaterialUiCompatibilityBridge(
-            child: FrostedGlassOverlayComponent(
+          child: GlassSettingsScope(
+            child: MaterialUiCompatibilityBridge(
+              child: FrostedGlassOverlayComponent(
               child: ValueListenableBuilder<String>(
                 valueListenable: MoodiaryKVs.moodPalette.getNotifier(),
                 builder: (context, palette, child) => MoodPaletteScope(
@@ -196,6 +208,7 @@ class Moodiary extends ConsumerWidget {
                 child: AppLockObserver(
                   child: FlutterSmartDialog.init()(context, child!),
                 ),
+              ),
               ),
             ),
           ),

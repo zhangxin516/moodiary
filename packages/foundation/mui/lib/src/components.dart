@@ -13,6 +13,7 @@ export 'components/basic/dialog.dart';
 export 'components/basic/expand_tap_area.dart';
 export 'components/basic/fix_scroll.dart';
 export 'components/basic/form.dart';
+export 'components/basic/glass_card.dart';
 export 'components/basic/ink_well.dart';
 export 'components/basic/keepalive.dart';
 export 'components/basic/keyboard_listener.dart';
@@ -53,3 +54,5 @@ export 'components/common/video/video_playback_port.dart';
 export 'components/common/video/video_playback_state.dart';
 export 'components/glass/glass_config.dart';
 export 'components/glass/glass_surface.dart';
+export 'components/glass/liquid_glass.dart';
+

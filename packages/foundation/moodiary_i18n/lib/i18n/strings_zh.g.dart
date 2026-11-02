@@ -59,6 +59,48 @@ class Translations$app$zh {
 
 	// Translations
 
+	/// zh: '分类排序'
+	String get cardPackGroupOrder => '分类排序';
+
+	/// zh: '全部分类'
+	String get cardPackAllGroups => '全部分类';
+
+	/// zh: '简略'
+	String get cardPackRecordCompact => '简略';
+
+	/// zh: '平铺'
+	String get cardPackRecordFull => '平铺';
+
+	/// zh: '排序'
+	String get cardPackSort => '排序';
+
+	/// zh: '最近修改'
+	String get cardPackSortUpdated => '最近修改';
+
+	/// zh: '创建时间'
+	String get cardPackSortCreated => '创建时间';
+
+	/// zh: '名称 A-Z'
+	String get cardPackSortName => '名称 A-Z';
+
+	/// zh: '返回顶部'
+	String get homeBackToTop => '返回顶部';
+
+	/// zh: '移动到分类'
+	String get homeMoveTitle => '移动到分类';
+
+	/// zh: '把 {count} 篇日记移到「{category}」？'
+	String homeMoveMessage({required Object count, required Object category}) => '把 ${count} 篇日记移到「${category}」？';
+
+	/// zh: '已移动 {count} 篇到「{category}」'
+	String homeMoved({required Object count, required Object category}) => '已移动 ${count} 篇到「${category}」';
+
+	/// zh: '新建分类'
+	String get homeNewCategoryTitle => '新建分类';
+
+	/// zh: '分类名称'
+	String get homeNewCategoryHint => '分类名称';
+
 	/// zh: '心情配色'
 	String get moodColors => '心情配色';
 
@@ -76,6 +118,195 @@ class Translations$app$zh {
 
 	/// zh: '主题色'
 	String get accentTitle => '主题色';
+
+	/// zh: '玻璃效果'
+	String get glassTitle => '玻璃效果';
+
+	/// zh: '卡包'
+	String get cardPackTitle => '卡包';
+
+	/// zh: '新建卡片'
+	String get cardPackAdd => '新建卡片';
+
+	/// zh: '编辑卡片'
+	String get cardPackEdit => '编辑卡片';
+
+	/// zh: '还没有卡片，拍一张或手填一张'
+	String get cardPackEmpty => '还没有卡片，拍一张或手填一张';
+
+	/// zh: '未命名卡片'
+	String get cardPackUntitled => '未命名卡片';
+
+	/// zh: '名称'
+	String get cardPackTitleField => '名称';
+
+	/// zh: '卡号'
+	String get cardPackNumberField => '卡号';
+
+	/// zh: '有效期'
+	String get cardPackExpiryField => '有效期';
+
+	/// zh: '备注'
+	String get cardPackNoteField => '备注';
+
+	/// zh: '正面'
+	String get cardPackFront => '正面';
+
+	/// zh: '反面'
+	String get cardPackBack => '反面';
+
+	/// zh: '这张卡只有文字信息'
+	String get cardPackNoPhoto => '这张卡只有文字信息';
+
+	/// zh: '保存'
+	String get cardPackSave => '保存';
+
+	/// zh: '让 AI 读取卡面'
+	String get cardPackRead => '让 AI 读取卡面';
+
+	/// zh: '卡片'
+	String get cardPackTabCards => '卡片';
+
+	/// zh: '记录'
+	String get cardPackTabRecords => '记录';
+
+	/// zh: '还没有记录，账号、证件号都能记在这里'
+	String get cardPackRecordEmpty => '还没有记录，账号、证件号都能记在这里';
+
+	/// zh: '新建记录'
+	String get cardPackRecordNew => '新建记录';
+
+	/// zh: '编辑记录'
+	String get cardPackRecordEdit => '编辑记录';
+
+	/// zh: '删除这条记录？'
+	String get cardPackRecordDeleteConfirm => '删除这条记录？';
+
+	/// zh: '字段名'
+	String get cardPackFieldName => '字段名';
+
+	/// zh: '内容'
+	String get cardPackFieldValue => '内容';
+
+	/// zh: '加一行'
+	String get cardPackAddField => '加一行';
+
+	/// zh: '单栏'
+	String get cardPackSingleColumn => '单栏';
+
+	/// zh: '双栏'
+	String get cardPackDoubleColumn => '双栏';
+
+	/// zh: '不设置'
+	String get cardPackExpiryNone => '不设置';
+
+	/// zh: '截止日期'
+	String get cardPackExpiryUntil => '截止日期';
+
+	/// zh: '起止日期'
+	String get cardPackExpiryRange => '起止日期';
+
+	/// zh: '开始日期'
+	String get cardPackExpiryStart => '开始日期';
+
+	/// zh: '结束日期'
+	String get cardPackExpiryEnd => '结束日期';
+
+	/// zh: '选择日期'
+	String get cardPackPickDate => '选择日期';
+
+	/// zh: '（旧数据：{value}，选日期后以日期为准）'
+	String cardPackExpiryLegacyHint({required Object value}) => '（旧数据：${value}，选日期后以日期为准）';
+
+	/// zh: '自定义字段'
+	String get cardPackExtraFields => '自定义字段';
+
+	/// zh: '从文本导入'
+	String get cardPackImportTitle => '从文本导入';
+
+	/// zh: '把账号、证件号等整段文字粘进来，AI 拆成多条记录，确认后再写入。'
+	String get cardPackImportHint => '把账号、证件号等整段文字粘进来，AI 拆成多条记录，确认后再写入。';
+
+	/// zh: '粘贴文本…'
+	String get cardPackImportPlaceholder => '粘贴文本…';
+
+	/// zh: '让 AI 解析'
+	String get cardPackImportParse => '让 AI 解析';
+
+	/// zh: '重新粘贴'
+	String get cardPackImportAgain => '重新粘贴';
+
+	/// zh: '导入 {count} 条'
+	String cardPackImportConfirm({required Object count}) => '导入 ${count} 条';
+
+	/// zh: '没解析出可导入的记录'
+	String get cardPackImportNothing => '没解析出可导入的记录';
+
+	/// zh: '解析失败，请检查模型是否可用'
+	String get cardPackImportFailed => '解析失败，请检查模型是否可用';
+
+	/// zh: '分类'
+	String get cardPackGroup => '分类';
+
+	/// zh: '未分类'
+	String get cardPackGroupNone => '未分类';
+
+	/// zh: '选择分类'
+	String get cardPackGroupPick => '选择分类';
+
+	/// zh: '新建分类'
+	String get cardPackGroupNew => '新建分类';
+
+	/// zh: '分类名'
+	String get cardPackGroupNewHint => '分类名';
+
+	/// zh: '创建'
+	String get cardPackGroupCreate => '创建';
+
+	/// zh: '复制内容'
+	String get cardPackCopyAll => '复制内容';
+
+	/// zh: '已复制'
+	String get cardPackCopied => '已复制';
+
+	/// zh: '这条记录还没有内容，点右上角编辑来添加'
+	String get cardPackRecordEmptyHint => '这条记录还没有内容，点右上角编辑来添加';
+
+	/// zh: '全部'
+	String get cardPackAll => '全部';
+
+	/// zh: '没读出内容，手动填一下吧'
+	String get cardPackReadNothing => '没读出内容，手动填一下吧';
+
+	/// zh: '还没配置模型，先去设置 → 智能助手里添加并选中一个'
+	String get cardPackNoModel => '还没配置模型，先去设置 → 智能助手里添加并选中一个';
+
+	/// zh: '读取失败，请检查模型是否支持图片'
+	String get cardPackReadFailed => '读取失败，请检查模型是否支持图片';
+
+	/// zh: '删除'
+	String get cardPackDelete => '删除';
+
+	/// zh: '删除后照片也会一起删掉，确定吗？'
+	String get cardPackDeleteConfirm => '删除后照片也会一起删掉，确定吗？';
+
+	/// zh: '调底栏与浮层玻璃的明暗和模糊；列表里的卡片用近似材质，不受这里影响。'
+	String get glassSheetHint => '调底栏与浮层玻璃的明暗和模糊；列表里的卡片用近似材质，不受这里影响。';
+
+	/// zh: '浅色模式'
+	String get glassLightMode => '浅色模式';
+
+	/// zh: '深色模式'
+	String get glassDarkMode => '深色模式';
+
+	/// zh: '亮度'
+	String get glassBrightness => '亮度';
+
+	/// zh: '实时预览'
+	String get glassPreview => '实时预览';
+
+	/// zh: '模糊'
+	String get glassBlur => '模糊';
 
 	/// zh: '默认'
 	String get accentNeutral => '默认';
@@ -593,6 +824,12 @@ class Translations$assistant$zh {
 
 	// Translations
 
+	/// zh: '允许 AI 读写卡包'
+	String get cardPackToolsTitle => '允许 AI 读写卡包';
+
+	/// zh: '关闭后 AI 看不到也改不了卡片与记录'
+	String get cardPackToolsSubtitle => '关闭后 AI 看不到也改不了卡片与记录';
+
 	/// zh: '智能助手'
 	String get settingFunctionAIAssistant => '智能助手';
 
@@ -931,6 +1168,24 @@ class Translations$assistant$zh {
 
 	/// zh: '运行脚本'
 	String get toolJsTitle => '运行脚本';
+
+	/// zh: '搜索卡包'
+	String get toolCardPackSearchTitle => '搜索卡包';
+
+	/// zh: '按关键词查卡片与记录（账号、证件号等）'
+	String get toolCardPackSearchDes => '按关键词查卡片与记录（账号、证件号等）';
+
+	/// zh: '读取卡包条目'
+	String get toolCardPackGetTitle => '读取卡包条目';
+
+	/// zh: '读取一张卡片或一条记录的完整字段'
+	String get toolCardPackGetDes => '读取一张卡片或一条记录的完整字段';
+
+	/// zh: '写入卡包'
+	String get toolCardPackWriteTitle => '写入卡包';
+
+	/// zh: '新增、修改或删除卡片与记录'
+	String get toolCardPackWriteDes => '新增、修改或删除卡片与记录';
 
 	/// zh: '在隔离环境里运行一小段 JavaScript 做计算，无法联网，也读不到你的日记。'
 	String get toolJsDes => '在隔离环境里运行一小段 JavaScript 做计算，无法联网，也读不到你的日记。';
@@ -1445,8 +1700,8 @@ class Translations$common$zh {
 	/// zh: '关闭'
 	String get close => '关闭';
 
-	/// zh: 'Moodiary'
-	String get appName => 'Moodiary';
+	/// zh: 'own'
+	String get appName => 'own';
 
 	/// zh: '已配置'
 	String get configured => '已配置';

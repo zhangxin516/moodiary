@@ -47,6 +47,28 @@ enum MoodiaryKVs<T extends Object> {
 
   themeMode<int>(defaultValue: 0),
 
+  // Lets the assistant read and write the card pack (cards + records).
+  assistantCardPackTools<bool>(defaultValue: true),
+
+  // 1 = one wide card per row, 2 = bank-card tiles side by side.
+  cardPackColumns<int>(defaultValue: 2),
+
+  // Records: compact rows (true) or full cards (false).
+  cardPackRecordCompact<bool>(defaultValue: false),
+
+  // 0 = last modified, 1 = created, 2 = title.
+  cardPackSort<int>(defaultValue: 0),
+
+  // User order for record groups: a JSON array of group names.
+  cardPackGroupOrder<String>(defaultValue: ''),
+
+  // Glass material tuning, kept per brightness so the dock and the overlays
+  // can read as glass in both themes.
+  glassTintLight<double>(defaultValue: 0.40),
+  glassTintDark<double>(defaultValue: 0.20),
+  glassBlurLight<double>(defaultValue: 20),
+  glassBlurDark<double>(defaultValue: 26),
+
   fontTheme<int>(defaultValue: 0),
 
   customFont<String>(defaultValue: ''),

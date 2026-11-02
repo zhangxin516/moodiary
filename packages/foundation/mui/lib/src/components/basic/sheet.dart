@@ -25,14 +25,22 @@ abstract final class MSheet {
       shape: _kSheetShape,
       clipBehavior: .antiAlias,
       barrierColor: context.theme.colors.scrim.withValues(alpha: 0.32),
+      // The sheet paints its own tuned glass: the route background must be
+      // transparent or the fill would sit on an opaque wall and the blur would
+      // never show the page behind it.
+      backgroundColor: const Color(0x00000000),
       builder: (sheetContext) => Semantics(
         scopesRoute: true,
         namesRoute: true,
         explicitChildNodes: true,
         label: MaterialLocalizations.of(sheetContext).bottomSheetLabel,
-        child: _SheetInsets(
+        child: MGlassSurface(
+          shape: _kSheetShape,
+          shadows: MGlassSurface.defaultShadows(sheetContext.theme.colors),
+          child: _SheetInsets(
           topGap: showHandle ? 0 : 12,
           child: Builder(builder: builder),
+          ),
         ),
       ),
     );

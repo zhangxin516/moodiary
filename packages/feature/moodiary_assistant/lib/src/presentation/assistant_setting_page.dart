@@ -122,6 +122,8 @@ class _PersonalSectionState extends State<_PersonalSection> {
     final l10n = context.l10n;
     final notes = (MoodiaryKVs.assistantUserNotes.get() ?? '').trim();
     final memoryOn = MoodiaryKVs.assistantMemoryEnabled.get() ?? true;
+    final cardPackOn =
+        MoodiaryKVs.assistantCardPackTools.get() ?? true;
     return MSliverSettingGroup(
       title: l10n.assistant.personalSectionTitle,
       children: [
@@ -136,6 +138,18 @@ class _PersonalSectionState extends State<_PersonalSection> {
             await const AssistantNotesRoute().push(context);
             if (mounted) setState(() {});
           },
+        ),
+        SettingListTile(
+          title: l10n.assistant.cardPackToolsTitle,
+          subtitle: l10n.assistant.cardPackToolsSubtitle,
+          leading: const Icon(LucideIcons.walletMinimal),
+          trailing: Switch(
+            value: cardPackOn,
+            onChanged: (v) {
+              MoodiaryKVs.assistantCardPackTools.set(v);
+              setState(() {});
+            },
+          ),
         ),
         SettingListTile(
           title: l10n.assistant.memoryTitle,

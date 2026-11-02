@@ -141,7 +141,7 @@ class _HeatmapCard extends StatelessWidget {
     final l10n = context.l10n;
     final data = stats;
 
-    return Card.filled(
+    return MGlassCard(
       color: colors.surfaceContainerLow,
       margin: .zero,
       child: Padding(
@@ -310,7 +310,7 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Card.filled(
+    return MGlassCard(
       color: context.theme.colors.surfaceContainerLow,
       margin: .zero,
       child: Padding(
@@ -478,7 +478,7 @@ class _ManageRows extends StatelessWidget {
             ],
           );
 
-    return Card.filled(
+    return MGlassCard(
       color: colors.surfaceContainerLow,
       margin: .zero,
       child: Column(

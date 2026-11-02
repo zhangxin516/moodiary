@@ -11,6 +11,8 @@ export 'src/application/auto_sync_watcher.dart';
 export 'src/application/sync_controller.dart';
 export 'src/application/tombstone_gc.dart';
 export 'src/data/impl/backup_archive_impl.dart';
+export 'src/data/impl/local_archive.dart'
+    show ArchiveSink, BackupAddon, BackupAddons;
 export 'src/data/incremental_engine.dart' hide IncrementalSyncEngine;
 export 'src/data/model/sync_provider.dart';
 export 'src/data/sync.dart';

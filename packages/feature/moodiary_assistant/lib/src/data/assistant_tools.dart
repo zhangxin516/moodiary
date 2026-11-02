@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:moodiary_assistant/src/data/assistant_defs.dart';
+import 'package:moodiary_assistant/src/data/card_pack_bridge.dart';
 import 'package:moodiary_assistant/src/data/js_sandbox.dart';
 import 'package:moodiary_assistant/src/data/memory_repository.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_di/moodiary_di.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 typedef AssistantToolRun = Future<String> Function(Map<String, dynamic> input);
@@ -488,6 +490,130 @@ abstract final class AssistantToolRegistry {
       run: _runJavascript,
       summarize: _summarizeJavascript,
     ),
+    // ----- card pack: cards and records live in their own database -----
+    const AssistantToolSpec(
+      tool: .searchCardPack,
+      description:
+          'Search the user\'s card pack. It holds two kinds of things: '
+          'cards (a physical card with title, number, expiry and custom fields) '
+          'and records (an account, an ID number, any labelled fields, grouped '
+          'by a free-form group name). Every argument is optional; give a query '
+          'to search titles, numbers, notes and field values, and/or type to '
+          'look at only one kind. Rows carry type + id + a preview — call '
+          'getCardPackItem for the full fields. Use this whenever the user asks '
+          'about their cards, accounts, passwords or ID numbers.',
+      jsonSchema: {
+        'type': 'object',
+        'properties': {
+          'query': {
+            'type': 'string',
+            'description':
+                'Keywords to match. Omit to list the most recent items.',
+          },
+          'type': {
+            'type': 'string',
+            'enum': ['all', 'card', 'record'],
+            'description': 'Restrict to cards, records, or both (default all).',
+          },
+          'limit': {
+            'type': 'integer',
+            'description': 'Max rows to return (1-50, default 20).',
+          },
+        },
+      },
+      run: _searchCardPack,
+    ),
+    const AssistantToolSpec(
+      tool: .getCardPackItem,
+      description:
+          'Read one card or record in full, as JSON. Get the id from '
+          'searchCardPack first.',
+      jsonSchema: {
+        'type': 'object',
+        'properties': {
+          'type': {
+            'type': 'string',
+            'enum': ['card', 'record'],
+            'description': 'Which kind of item.',
+          },
+          'id': {'type': 'integer', 'description': 'Item id.'},
+        },
+        'required': ['type', 'id'],
+      },
+      run: _getCardPackItem,
+    ),
+    const AssistantToolSpec(
+      tool: .writeCardPack,
+      description:
+          'Create, update or delete a card or a record. Field names are fixed — '
+          'do not invent others.\n'
+          'CARD: title, number, expiry_mode ("none" | "until" | "range"), '
+          'expiry_start and expiry_end (YYYY-MM-DD, used only when the mode '
+          'needs them), note, extra_fields [{name, value}] for anything the '
+          'fixed fields do not cover. Photos cannot be set through this tool.\n'
+          'RECORD: title, group (reuse a name from searchCardPack or a group the '
+          'user asks for; empty string means ungrouped), fields [{name, value}] '
+          'with at least one field.\n'
+          'For update, send only the fields that change, plus type and id. '
+          'For delete, send action="delete", type and id only.\n'
+          'Each call handles one item; to import several, repeat the call.',
+      jsonSchema: {
+        'type': 'object',
+        'properties': {
+          'action': {
+            'type': 'string',
+            'enum': ['create', 'update', 'delete'],
+          },
+          'type': {'type': 'string', 'enum': ['card', 'record']},
+          'id': {
+            'type': 'integer',
+            'description': 'Required for update and delete.',
+          },
+          'title': {'type': 'string'},
+          'number': {'type': 'string', 'description': 'Cards only.'},
+          'expiry_mode': {
+            'type': 'string',
+            'enum': ['none', 'until', 'range'],
+            'description':
+                'Cards only. "none" clears the expiry, "until" uses '
+                'expiry_end, "range" uses both dates.',
+          },
+          'expiry_start': {'type': 'string', 'description': 'YYYY-MM-DD.'},
+          'expiry_end': {'type': 'string', 'description': 'YYYY-MM-DD.'},
+          'note': {'type': 'string', 'description': 'Cards only.'},
+          'extra_fields': {
+            'type': 'array',
+            'description': 'Cards only: custom fields beyond the fixed ones.',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'name': {'type': 'string'},
+                'value': {'type': 'string'},
+              },
+              'required': ['name', 'value'],
+            },
+          },
+          'group': {
+            'type': 'string',
+            'description': 'Records only. Empty string = ungrouped.',
+          },
+          'fields': {
+            'type': 'array',
+            'description': 'Records only: the labelled values.',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'name': {'type': 'string'},
+                'value': {'type': 'string'},
+              },
+              'required': ['name', 'value'],
+            },
+          },
+        },
+        'required': ['action', 'type'],
+      },
+      run: _writeCardPack,
+    ),
   ];
 
   static const _maxReplayChars = 600;
@@ -527,7 +653,19 @@ abstract final class AssistantToolRegistry {
     }
   }
 
+  /// Card pack tools are opt-in: with the switch off they are neither offered
+  /// to the model nor executable, so nothing can reach those rows.
+  static const Set<String> _cardPackToolIds = {
+    'searchCardPack',
+    'getCardPackItem',
+    'writeCardPack',
+  };
+
+  static bool get cardPackToolsEnabled =>
+      MoodiaryKVs.assistantCardPackTools.get() ?? true;
+
   static AssistantToolSpec? byId(String id) {
+    if (_cardPackToolIds.contains(id) && !cardPackToolsEnabled) return null;
     for (final spec in specs) {
       if (spec.id == id) return spec;
     }
@@ -535,11 +673,16 @@ abstract final class AssistantToolRegistry {
   }
 
   static List<AssistantToolSpec> specsFor(List<String>? allowed) {
-    if (allowed == null) return specs;
-    return [
-      for (final spec in specs)
-        if (allowed.contains(spec.id)) spec,
-    ];
+    final enabled = cardPackToolsEnabled;
+    Iterable<AssistantToolSpec> visible() sync* {
+      for (final spec in specs) {
+        if (!enabled && _cardPackToolIds.contains(spec.id)) continue;
+        if (allowed != null && !allowed.contains(spec.id)) continue;
+        yield spec;
+      }
+    }
+
+    return visible().toList(growable: false);
   }
 
   static String _summarizeQuery(
@@ -552,9 +695,9 @@ abstract final class AssistantToolRegistry {
     final count = int.tryParse(hit.group(1) ?? '') ?? 0;
     final parts = <String>[
       l10n.assistant.toolMatched(count: count),
-      ?_trimToNull(input['query']),
-      if (_trimToNull(input['startDate']) case final a?)
-        _trimToNull(input['endDate']) == null ? a : '$a – ${input['endDate']}',
+      ?_cardPackText(input['query']),
+      if (_cardPackText(input['startDate']) case final a?)
+        _cardPackText(input['endDate']) == null ? a : '$a – ${input['endDate']}',
     ];
     return parts.join(' · ');
   }
@@ -629,7 +772,7 @@ abstract final class AssistantToolRegistry {
         .split(RegExp(r'\s+'))
         .where((e) => e.isNotEmpty)
         .toList();
-    final categoryId = _trimToNull(input['categoryId']);
+    final categoryId = _cardPackText(input['categoryId']);
     final sortName = (input['sort'] as String?)?.trim();
     final limit = _parseLimit(input['limit']);
     final start = _parseDate(input['startDate']);
@@ -694,7 +837,7 @@ abstract final class AssistantToolRegistry {
     if (query.isEmpty) return const [];
     if (!semanticAvailable) return const [];
     final index = getIt<EmbedIndexService>();
-    final categoryId = _trimToNull(input['categoryId']);
+    final categoryId = _cardPackText(input['categoryId']);
     final start = _parseDate(input['startDate']);
     final endExclusive = _parseDate(input['endDate'])
         ?.add(const Duration(days: 1));
@@ -721,7 +864,7 @@ abstract final class AssistantToolRegistry {
             results: <Diary>[],
             total: 0,
             keywords: <String>[],
-            categoryId: _trimToNull(input['categoryId']),
+            categoryId: _cardPackText(input['categoryId']),
             start: _parseDate(input['startDate']),
             endExclusive: _parseDate(input['endDate'])
                 ?.add(const Duration(days: 1)),
@@ -1425,4 +1568,64 @@ abstract final class AssistantToolRegistry {
         ? 'No diaries yet.'
         : 'No diaries match ${conds.join(', ')}.';
   }
+}
+
+/// Card pack tools. The data lives in the app layer behind [CardPackBridges],
+/// so these handlers only format the exchange.
+Future<String> _searchCardPack(Map<String, dynamic> input) async {
+  final bridge = CardPackBridges.current;
+  if (bridge == null) {
+    return '$_failurePrefix the card pack is not available on this device.';
+  }
+  final query = _cardPackText(input['query']) ?? '';
+  final type = switch (_cardPackText(input['type'])) {
+    'card' => 'card',
+    'record' => 'record',
+    _ => 'all',
+  };
+  final limit = ((input['limit'] as num?)?.toInt() ?? 20).clamp(1, 50);
+  final rows = bridge.search(query, type: type, limit: limit);
+  if (rows.trim().isEmpty) {
+    return 'No card pack items matched "${query.isEmpty ? 'everything' : query}".';
+  }
+  return rows;
+}
+
+Future<String> _getCardPackItem(Map<String, dynamic> input) async {
+  final bridge = CardPackBridges.current;
+  if (bridge == null) {
+    return '$_failurePrefix the card pack is not available on this device.';
+  }
+  final type = _cardPackText(input['type']) ?? '';
+  final id = (input['id'] as num?)?.toInt();
+  if (id == null || (type != 'card' && type != 'record')) {
+    return '$_failurePrefix pass type ("card" or "record") and a numeric id.';
+  }
+  final detail = bridge.detail(type, id);
+  if (detail == null) return 'No $type with id $id — it may have been deleted.';
+  return detail;
+}
+
+Future<String> _writeCardPack(Map<String, dynamic> input) async {
+  final bridge = CardPackBridges.current;
+  if (bridge == null) {
+    return '$_failurePrefix the card pack is not available on this device.';
+  }
+  final action = _cardPackText(input['action']) ?? '';
+  final type = _cardPackText(input['type']) ?? '';
+  if (!const ['create', 'update', 'delete'].contains(action)) {
+    return '$_failurePrefix action must be create, update or delete.';
+  }
+  if (type != 'card' && type != 'record') {
+    return '$_failurePrefix type must be "card" or "record".';
+  }
+  if (action != 'create' && (input['id'] as num?) == null) {
+    return '$_failurePrefix id is required for $action.';
+  }
+  return bridge.write(input);
+}
+String? _cardPackText(Object? value) {
+  if (value == null) return null;
+  final text = value.toString().trim();
+  return text.isEmpty ? null : text;
 }

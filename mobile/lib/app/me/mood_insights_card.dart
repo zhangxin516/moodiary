@@ -135,7 +135,7 @@ class MoodInsightsCard extends StatelessWidget {
         ],
       ),
     );
-    return Card.filled(
+    return MGlassCard(
       color: context.theme.colors.surfaceContainerLow,
       margin: .zero,
       clipBehavior: .antiAlias,

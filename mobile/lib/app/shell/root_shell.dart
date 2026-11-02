@@ -4,6 +4,8 @@ import 'package:moodiary_assistant/moodiary_assistant.dart'
 import 'package:moodiary_diary/moodiary_diary.dart'
     show CategoryDrawer, diarySelectionProvider, homeDiaryFilterProvider;
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_mobile/app/cardpack/card_pack_pages.dart'
+    show CardPackPage, CardPackPageState;
 import 'package:moodiary_mobile/app/home/diary_home_page.dart'
     show DiaryHomePage;
 import 'package:moodiary_mobile/app/me/me_page.dart' show MePage;
@@ -12,7 +14,7 @@ import 'package:mui/mui.dart';
 
 import 'mood_upgrade_notice.dart';
 
-enum _ShellTab { diary, assistant, me }
+enum _ShellTab { diary, assistant, cardPack, me }
 
 List<MNavDestination> _navDestinations(BuildContext context) {
   final l10n = context.l10n;
@@ -24,6 +26,10 @@ List<MNavDestination> _navDestinations(BuildContext context) {
     MNavDestination(
       icon: const Icon(LucideIcons.astroid),
       label: l10n.app.homeNavigatorAssistant,
+    ),
+    MNavDestination(
+      icon: const Icon(LucideIcons.walletMinimal),
+      label: l10n.app.cardPackTitle,
     ),
     MNavDestination(
       icon: const Icon(LucideIcons.circleUser),
@@ -52,9 +58,12 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
 
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  final _cardPackKey = GlobalKey<CardPackPageState>();
+
   late final List<Widget> _pages = [
     DiaryHomePage(onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer()),
     const AssistantSessionListPage(),
+    CardPackPage(key: _cardPackKey),
     const MePage(),
   ];
 
@@ -77,6 +86,11 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
         icon: const Icon(LucideIcons.messageCirclePlus),
         tooltip: l10n.assistant.newChat,
         onPressed: () => const AssistantConversationRoute().push(context),
+      ),
+      .cardPack => MNavAction(
+        icon: const Icon(LucideIcons.plus),
+        tooltip: l10n.app.cardPackAdd,
+        onPressed: () => _cardPackKey.currentState?.openEditor(),
       ),
       .me => MNavAction(
         icon: const Icon(LucideIcons.settings),

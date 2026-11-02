@@ -306,7 +306,7 @@ class ExportService {
     }
     return _zip(
       outDir,
-      p.join(workDir.path, 'moodiary-markdown-${_stamp()}.zip'),
+      p.join(workDir.path, 'own-markdown-${_stamp()}.zip'),
       token,
     );
   }
@@ -375,7 +375,7 @@ class ExportService {
     }
     return _zip(
       outDir,
-      p.join(workDir.path, 'moodiary-docx-${_stamp()}.zip'),
+      p.join(workDir.path, 'own-docx-${_stamp()}.zip'),
       token,
     );
   }
@@ -452,7 +452,7 @@ class ExportService {
     }
     return _zip(
       outDir,
-      p.join(workDir.path, 'moodiary-pdf-${_stamp()}.zip'),
+      p.join(workDir.path, 'own-pdf-${_stamp()}.zip'),
       token,
     );
   }
@@ -508,7 +508,7 @@ class ExportService {
     if (images.length <= _kLooseImageLimit) return images.first;
     final zipPath = await _zip(
       outDir,
-      p.join(workDir.path, 'moodiary-image-${_stamp()}.zip'),
+      p.join(workDir.path, 'own-image-${_stamp()}.zip'),
       token,
     );
     images.clear();
@@ -557,7 +557,7 @@ class ExportService {
   static String _stamp() {
     final t = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
-    return 'moodiary-${t.year}${two(t.month)}${two(t.day)}-'
+    return 'own-${t.year}${two(t.month)}${two(t.day)}-'
         '${two(t.hour)}${two(t.minute)}${two(t.second)}';
   }
 

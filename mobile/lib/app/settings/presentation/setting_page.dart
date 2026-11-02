@@ -4,6 +4,7 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_lock/moodiary_lock.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/accent_sheet.dart';
+import 'package:moodiary_mobile/app/glass_settings.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/cache_usage_tile.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/data_repair_tile.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/image_optimize_tile.dart';
@@ -129,6 +130,12 @@ class _DisplaySection extends ConsumerWidget {
               onTap: () => AccentSheet.show(context),
             );
           },
+        ),
+        SettingListTile(
+          title: context.l10n.app.glassTitle,
+          leading: _lead(context, LucideIcons.sparkles),
+          trailing: _chevron(context),
+          onTap: () => showGlassSettingsSheet(context),
         ),
         SettingListTile(
           title: context.l10n.app.fontStyle,

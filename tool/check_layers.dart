@@ -303,6 +303,8 @@ List<String> _checkLegacyMaterial() {
 }
 
 const Map<String, String> _themeAllowlist = {
+  'mobile/lib/app/glass_settings.dart':
+      '玻璃效果设置里的实时预览：两块面板必须分别演示浅色/深色，不能跟着当前主题走，所以刻意用固定色',
   'packages/foundation/mui/lib/src/themes/': 'mui 的主题层就是色板与 token 的定义处',
   'mobile/lib/app/boot_failure_page.dart':
       '启动失败兜底页：主题系统此刻可能正是坏掉的那一环，刻意零依赖、硬编码配色',

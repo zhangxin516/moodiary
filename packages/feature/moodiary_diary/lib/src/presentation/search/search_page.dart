@@ -8,6 +8,7 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_di/moodiary_di.dart';
 import 'package:moodiary_diary/src/application/search_controller.dart';
 import 'package:moodiary_diary/src/presentation/search/search_result_card.dart';
+import 'package:moodiary_diary/src/search_extra.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_models/moodiary_models.dart';
@@ -274,7 +275,9 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
         child: CircularProgressIndicator(),
       );
     }
-    if (state.results.isNotEmpty) {
+    final extras = SearchExtraSources.searchAll(state.query);
+    if (state.results.isNotEmpty || extras.isNotEmpty) {
+      final extraOffset = state.results.length;
       return Stack(
         key: const ValueKey('list'),
         children: [
@@ -285,17 +288,30 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
                 return false;
               },
               child: ListView.separated(
-                itemCount: state.results.length + (state.hasMore ? 1 : 0),
+                itemCount:
+                    state.results.length +
+                    extras.length +
+                    (state.hasMore ? 1 : 0),
                 padding: const .all(12),
-                itemBuilder: (context, index) => index == state.results.length
-                    ? const Padding(
-                        padding: .symmetric(vertical: 16),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    : SearchResultCard(
-                        hit: state.results[index],
-                        onTap: _controller.recordHistory,
-                      ),
+                itemBuilder: (context, index) {
+                  if (index < extraOffset) {
+                    return SearchResultCard(
+                      hit: state.results[index],
+                      onTap: _controller.recordHistory,
+                    );
+                  }
+                  final extraIndex = index - extraOffset;
+                  if (extraIndex < extras.length) {
+                    return _ExtraHitTile(
+                      hit: extras[extraIndex],
+                      showHeader: extraIndex == 0,
+                    );
+                  }
+                  return const Padding(
+                    padding: .symmetric(vertical: 16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                },
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
               ),
             ),
@@ -515,6 +531,78 @@ class _FilterChip extends StatelessWidget {
           Icon(LucideIcons.chevronDown, size: 18, color: fg),
         ],
       ),
+    );
+  }
+}
+
+class _ExtraHitTile extends StatelessWidget {
+  const _ExtraHitTile({required this.hit, required this.showHeader});
+
+  final SearchExtraHit hit;
+  final bool showHeader;
+
+  @override
+  Widget build(BuildContext context) {
+    SearchExtraSource? source;
+    for (final candidate in SearchExtraSources.all) {
+      if (candidate.id == hit.sourceId) {
+        source = candidate;
+        break;
+      }
+    }
+    final label = source?.sectionLabel(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showHeader && label != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+            child: Text(
+              label,
+              style: context.theme.typography.labelLarge.onSurfaceVariant,
+            ),
+          ),
+        MGlassCard(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          onTap: hit.onTap == null ? null : () => hit.onTap!(context),
+          child: Row(
+            children: [
+              if (hit.icon != null) ...[
+                Icon(
+                  hit.icon,
+                  size: 16,
+                  color: context.theme.colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hit.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.theme.typography.titleSmall.onSurface,
+                    ),
+                    if (hit.subtitle.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          hit.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.theme.typography.bodySmall
+                              .onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

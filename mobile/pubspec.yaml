@@ -40,6 +40,8 @@ dependencies:
   moodiary_preferences: 0.0.1
   moodiary_components: 0.0.1
   moodiary_picker: 0.0.1
+  sqlite3: 3.5.2
+  path: 1.9.1
 
   flutter_riverpod: 3.4.3
   get_it: 9.2.1

@@ -1,0 +1,6 @@
+# Local override for offline/mirror builds: sqlite3_simple is a git dependency
+# upstream, pinned to b69cb32. Cloned locally because pub decodes the git blob
+# with the Windows ANSI code page, which breaks the Chinese description line.
+dependency_overrides:
+  sqlite3_simple:
+    path: ../../../../third_party/sqlite3_simple

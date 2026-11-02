@@ -25,7 +25,6 @@ import 'package:moodiary_assistant/src/presentation/diary_citations.dart';
 import 'package:moodiary_assistant/src/presentation/markdown_code_block.dart';
 import 'package:moodiary_assistant/src/presentation/model_picker_sheet.dart';
 import 'package:moodiary_assistant/src/presentation/permission_mode_sheet.dart';
-import 'package:moodiary_assistant/src/presentation/provider_logo.dart';
 import 'package:moodiary_assistant/src/presentation/reasoning_label.dart';
 import 'package:moodiary_assistant/src/presentation/tool_approval_card.dart';
 import 'package:moodiary_assistant/src/presentation/tool_approval_preview.dart';
@@ -1626,25 +1625,33 @@ class _ModelChip extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = context.theme.colors;
     final typography = context.theme.typography;
-    final provider = this.provider;
     final broken = modelLabel.isEmpty || modelMissing;
 
     return MInkWell.fade(
       onTap: onTap,
-      child: ConstrainedBox(
+      child: Container(
         constraints: const BoxConstraints(minHeight: _kModelChipMinHeight),
-        child: Padding(
-          padding: const .symmetric(horizontal: 8),
-          child: Row(
+        padding: const .symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          // A visible outline instead of an avatar: it reads as a control you
+          // can tap, and the name no longer fights with a circle it can't fit.
+          borderRadius: MuiRadius.sm,
+          border: .all(
+            color: providerMissing ? scheme.error : scheme.outlineVariant,
+            width: 1,
+          ),
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
+        ),
+        child: Row(
             mainAxisSize: .min,
             children: [
               if (providerMissing)
                 Icon(LucideIcons.triangleAlert, size: 16, color: scheme.error)
-              else if (provider != null)
-                ProviderLogo(
-                  logoUrl: ProviderLogo.urlOf(provider.presetId),
-                  name: provider.name,
-                  size: 18,
+              else
+                Icon(
+                  LucideIcons.cpu,
+                  size: 15,
+                  color: scheme.onSurfaceVariant,
                 ),
               const SizedBox(width: 6),
               Flexible(
@@ -1680,9 +1687,14 @@ class _ModelChip extends StatelessWidget {
                   style: typography.labelSmall.onSurfaceVariant,
                 ),
               ],
+              const SizedBox(width: 4),
+              Icon(
+                LucideIcons.chevronDown,
+                size: 15,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ),
-        ),
       ),
     );
   }
