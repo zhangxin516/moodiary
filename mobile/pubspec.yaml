@@ -1,7 +1,7 @@
 name: moodiary_mobile
 description: "Open source diary app built with Flutter and Rust."
 publish_to: "none"
-version: 2.9.0+96
+version: 2.15.1+103
 environment:
   sdk: ">=3.13.0"
   flutter: ">=3.47.0"
@@ -61,6 +61,11 @@ dependencies:
   cupertino_icons: 1.0.9
 
   vector_graphics: 1.2.3
+
+  # Pure-Dart codec for the card scanner: decode, projective straightening and
+  # re-encode happen off the UI isolate. Already in the lock file as a
+  # transitive dependency, so this pins the same 4.12.0.
+  image: 4.12.0
 
 dev_dependencies:
   flutter_test:

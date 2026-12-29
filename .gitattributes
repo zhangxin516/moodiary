@@ -1,7 +1,8 @@
 * text=auto eol=lf
 
-# Binary image assets tracked via Git LFS (by extension, any path)
-*.webp filter=lfs diff=lfs merge=lfs -text
-*.jpg  filter=lfs diff=lfs merge=lfs -text
-*.jpeg filter=lfs diff=lfs merge=lfs -text
-*.png  filter=lfs diff=lfs merge=lfs -text
+# 图片按普通二进制文件提交（Gitee 免费仓库不支持 Git LFS）。
+# Android 图标这类资源只有几 KB~几十 KB，不需要 LFS。
+*.webp -filter -diff -merge -text
+*.jpg  -filter -diff -merge -text
+*.jpeg -filter -diff -merge -text
+*.png  -filter -diff -merge -text

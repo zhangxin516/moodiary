@@ -51,25 +51,40 @@ class SyncCounts {
   final int places;
   final int mediaFiles;
 
+  /// Cards and card records travel with the same manifest, so the report can
+  /// say what happened to them too.
+  final int cards;
+  final int records;
+
   const SyncCounts({
     this.diaries = 0,
     this.categories = 0,
     this.places = 0,
     this.mediaFiles = 0,
+    this.cards = 0,
+    this.records = 0,
   });
 
   static const SyncCounts zero = SyncCounts();
 
   bool get isEmpty =>
-      diaries == 0 && categories == 0 && places == 0 && mediaFiles == 0;
+      diaries == 0 &&
+      categories == 0 &&
+      places == 0 &&
+      mediaFiles == 0 &&
+      cards == 0 &&
+      records == 0;
 
-  bool get hasEntryChanges => diaries > 0 || categories > 0 || places > 0;
+  bool get hasEntryChanges =>
+      diaries > 0 || categories > 0 || places > 0 || cards > 0 || records > 0;
 
   SyncCounts operator +(SyncCounts other) => SyncCounts(
     diaries: diaries + other.diaries,
     categories: categories + other.categories,
     places: places + other.places,
     mediaFiles: mediaFiles + other.mediaFiles,
+    cards: cards + other.cards,
+    records: records + other.records,
   );
 }
 

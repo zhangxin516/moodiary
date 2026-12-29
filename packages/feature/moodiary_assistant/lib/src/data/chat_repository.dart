@@ -135,11 +135,60 @@ class ChatRepository {
     });
   }
 
+  /// Sessions in one bucket: the everyday list, or the archive.
+  ///
+  /// The `archived` flag is read with raw SQL: it is a column drift's generated
+  /// table code does not know about yet (see MoodiaryDatabase), so the typed
+  /// query would not expose it.
+  Future<List<ChatSession>> getSessions({bool archived = false}) async {
+    final all = await getAllSessions();
+    final flagged = await archivedSessionIds();
+    return [
+      for (final session in all)
+        if (flagged.contains(session.id) == archived) session,
+    ];
+  }
+
   Future<List<ChatSession>> getAllSessions() async {
     final rows = await (_db.select(
       _db.chatSessions,
     )..orderBy([(s) => OrderingTerm.desc(s.updatedAt)])).get();
     return [for (final r in rows) _toSession(r)];
+  }
+
+  Future<Set<String>> archivedSessionIds() async {
+    final rows = await _db
+        .customSelect('SELECT id FROM chat_sessions WHERE archived = 1')
+        .get();
+    return {for (final row in rows) row.read<String>('id')};
+  }
+
+  Future<List<ChatSession>> getArchivedSessions() =>
+      getSessions(archived: true);
+
+  /// Renames one session; the message list and the archive are untouched.
+  Future<void> renameSession(String id, String title) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return;
+    await (_db.update(_db.chatSessions)..where((s) => s.id.equals(id))).write(
+      ChatSessionsCompanion(
+        title: Value(trimmed),
+        updatedAt: Value(dbTime(DateTime.now())),
+      ),
+    );
+    _events.add(null);
+  }
+
+  /// Files sessions away — or brings them back — without deleting anything.
+  Future<void> setSessionsArchived(Iterable<String> ids, bool archived) async {
+    final list = ids.where((id) => id.isNotEmpty).toList();
+    if (list.isEmpty) return;
+    final placeholders = List.filled(list.length, '?').join(', ');
+    await _db.customStatement(
+      'UPDATE chat_sessions SET archived = ? WHERE id IN ($placeholders)',
+      [archived ? 1 : 0, ...list],
+    );
+    _events.add(null);
   }
 
   Future<int> countSessionsByProvider(String providerId) async {

@@ -6,7 +6,17 @@ const RoundedRectangleBorder _kSheetShape = RoundedRectangleBorder(
 
 const double _kSheetActionHeight = 52;
 const double _kSheetActionGap = 12;
-const double _kSheetPadding = 20;
+
+/// Horizontal breathing room inside every sheet. The header text and its icon
+/// used to sit 20 apart from the glass edge, which read as "pressed against the
+/// wall" once the sheet rounded off; 24 gives the title its own margin.
+const double _kSheetPadding = 24;
+
+/// Vertical gap between the sheet's top edge (or the drag handle) and the first
+/// row of content. Sheets without a handle get the larger value because nothing
+/// else marks the top.
+const double _kSheetTopGapWithHandle = 10;
+const double _kSheetTopGapPlain = 20;
 
 abstract final class MSheet {
   static Future<T?> show<T>(
@@ -38,8 +48,8 @@ abstract final class MSheet {
           shape: _kSheetShape,
           shadows: MGlassSurface.defaultShadows(sheetContext.theme.colors),
           child: _SheetInsets(
-          topGap: showHandle ? 0 : 12,
-          child: Builder(builder: builder),
+            topGap: showHandle ? _kSheetTopGapWithHandle : _kSheetTopGapPlain,
+            child: Builder(builder: builder),
           ),
         ),
       ),

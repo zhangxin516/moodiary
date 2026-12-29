@@ -9,7 +9,12 @@ import 'src/presentation/sync_console_page.dart';
 
 export 'src/application/auto_sync_watcher.dart';
 export 'src/application/sync_controller.dart';
+// The card pack shows a one-line sync status under its tab switch, so the
+// runner's status model has to be reachable from the app.
+export 'src/application/sync_runner.dart';
 export 'src/application/tombstone_gc.dart';
+export 'src/data/archive_apply.dart' show ArchiveApplier;
+export 'src/data/card_pack_sync.dart';
 export 'src/data/impl/backup_archive_impl.dart';
 export 'src/data/impl/local_archive.dart'
     show ArchiveSink, BackupAddon, BackupAddons;
@@ -18,6 +23,7 @@ export 'src/data/model/sync_provider.dart';
 export 'src/data/sync.dart';
 export 'src/data/sync_logger.dart';
 export 'src/data/sync_provider_scope.dart';
+export 'src/data/sync_stores.dart' show SyncTombstoneStore;
 export 'src/presentation/backup_sync_page.dart';
 export 'src/presentation/sync_console_page.dart';
 export 'src/presentation/widget/sync_status_button.dart';

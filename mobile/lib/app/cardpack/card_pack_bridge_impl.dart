@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import 'package:moodiary_assistant/moodiary_assistant.dart'
-    show CardPackBridge;
+import 'package:moodiary_assistant/moodiary_assistant.dart' show CardPackBridge;
 import 'package:moodiary_mobile/app/cardpack/card_pack_store.dart';
 
 /// Lets the assistant read and write the card pack. Registered at startup; the
@@ -233,7 +232,11 @@ class CardPackBridgeImpl implements CardPackBridge {
 
   static String _expiryMode(Object? raw) {
     final mode = (raw ?? '').toString().trim();
-    return const [cardExpiryNone, cardExpiryUntil, cardExpiryRange].contains(mode)
+    return const [
+          cardExpiryNone,
+          cardExpiryUntil,
+          cardExpiryRange,
+        ].contains(mode)
         ? mode
         : cardExpiryNone;
   }

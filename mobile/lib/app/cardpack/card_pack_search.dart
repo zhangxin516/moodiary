@@ -1,4 +1,5 @@
-import 'package:moodiary_diary/moodiary_diary.dart' show SearchExtraHit, SearchExtraSource;
+import 'package:moodiary_diary/moodiary_diary.dart'
+    show SearchExtraHit, SearchExtraSource;
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_mobile/app/cardpack/card_pack_pages.dart';
 import 'package:moodiary_mobile/app/cardpack/card_pack_store.dart';
@@ -22,9 +23,7 @@ class CardPackSearchSource implements SearchExtraSource {
         SearchExtraHit(
           sourceId: id,
           icon: LucideIcons.creditCard,
-          title: card.title.isEmpty
-              ? '—'
-              : card.title,
+          title: card.title.isEmpty ? '—' : card.title,
           subtitle: [
             if (card.number.isNotEmpty) card.number,
             if (card.expiry.isNotEmpty) card.expiry,

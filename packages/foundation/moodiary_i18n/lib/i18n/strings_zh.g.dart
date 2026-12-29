@@ -281,8 +281,431 @@ class Translations$app$zh {
 	/// zh: '还没配置模型，先去设置 → 智能助手里添加并选中一个'
 	String get cardPackNoModel => '还没配置模型，先去设置 → 智能助手里添加并选中一个';
 
+	/// zh: '已选 {count} 项'
+	String cardPackSelected({required Object count}) => '已选 ${count} 项';
+
+	/// zh: '全选'
+	String get cardPackSelectAll => '全选';
+
+	/// zh: '取消全选'
+	String get cardPackSelectNone => '取消全选';
+
+	/// zh: '删除选中的 {count} 项？'
+	String cardPackDeleteSelected({required Object count}) => '删除选中的 ${count} 项？';
+
+	/// zh: '已删除 {count} 项'
+	String cardPackDeleted({required Object count}) => '已删除 ${count} 项';
+
+	/// zh: '移动到分类'
+	String get cardPackMoveGroup => '移动到分类';
+
+	/// zh: '已移动 {count} 条'
+	String cardPackMoved({required Object count}) => '已移动 ${count} 条';
+
+	/// zh: '长按右侧把手拖动，松手即保存'
+	String get cardPackGroupReorderHint => '长按右侧把手拖动，松手即保存';
+
+	/// zh: '拍照识别'
+	String get cardScanEntry => '拍照识别';
+
+	/// zh: '识别卡片'
+	String get cardScanTitle => '识别卡片';
+
+	/// zh: '正面和背面各选一张，点「AI 识别内容」后由模型读出边界、文字和信息。'
+	String get cardScanHint => '正面和背面各选一张，点「AI 识别内容」后由模型读出边界、文字和信息。';
+
+	/// zh: 'AI 识别内容'
+	String get cardScanRun => 'AI 识别内容';
+
+	/// zh: '正面和背面都选好后再识别'
+	String get cardScanNeedBoth => '正面和背面都选好后再识别';
+
+	/// zh: '识别中…'
+	String get cardScanRunning => '识别中…';
+
+	/// zh: '识别失败，请稍后重试'
+	String get cardScanFailed => '识别失败，请稍后重试';
+
+	/// zh: '边界与矫正'
+	String get cardScanImageSection => '边界与矫正';
+
+	/// zh: '识别原文'
+	String get cardScanOcrSection => '识别原文';
+
+	/// zh: '结构化信息'
+	String get cardScanFieldsSection => '结构化信息';
+
+	/// zh: '卡片类型'
+	String get cardScanType => '卡片类型';
+
+	/// zh: '卡片名称'
+	String get cardScanName => '卡片名称';
+
+	/// zh: '摘要'
+	String get cardScanSummary => '摘要';
+
+	/// zh: '标签'
+	String get cardScanTags => '标签';
+
+	/// zh: '推测'
+	String get cardScanInferred => '推测';
+
+	/// zh: '未确定'
+	String get cardScanUnknown => '未确定';
+
+	/// zh: '恢复 AI 边界'
+	String get cardScanRestoreCorners => '恢复 AI 边界';
+
+	/// zh: '矫正预览'
+	String get cardScanPreview => '矫正预览';
+
+	/// zh: '生成预览'
+	String get cardScanPreviewRun => '生成预览';
+
+	/// zh: '矫正失败，检查四个角是否交叉'
+	String get cardScanPreviewFailed => '矫正失败，检查四个角是否交叉';
+
+	/// zh: '没找到边界，请拖动四个角手动框选'
+	String get cardScanDetectFailed => '没找到边界，请拖动四个角手动框选';
+
+	/// zh: '手动框选'
+	String get cardScanManual => '手动框选';
+
+	/// zh: 'AI 读到的原文，可以直接改；改语义字段不会覆盖这里。'
+	String get cardScanOcrHint => 'AI 读到的原文，可以直接改；改语义字段不会覆盖这里。';
+
+	/// zh: '加一个字段'
+	String get cardScanAddField => '加一个字段';
+
+	/// zh: '保存卡片'
+	String get cardScanSave => '保存卡片';
+
+	/// zh: '已保存'
+	String get cardScanSaved => '已保存';
+
+	/// zh: '正反面信息不一致，请确认后再保存'
+	String get cardScanConflict => '正反面信息不一致，请确认后再保存';
+
+	/// zh: '背面识别失败，可单独重试'
+	String get cardScanRetryBack => '背面识别失败，可单独重试';
+
+	/// zh: '重试背面'
+	String get cardScanBackRetry => '重试背面';
+
+	/// zh: '正面识别失败，可单独重试'
+	String get cardScanFrontFailed => '正面识别失败，可单独重试';
+
+	/// zh: '重试正面'
+	String get cardScanFrontRetry => '重试正面';
+
+	/// zh: '没有读到文字'
+	String get cardScanOcrEmpty => '没有读到文字';
+
+	/// zh: '没有整理出结构化信息'
+	String get cardScanNoSemantic => '没有整理出结构化信息';
+
+	/// zh: '复制'
+	String get cardScanCopy => '复制';
+
+	/// zh: '重新开始'
+	String get cardScanReset => '重新开始';
+
+	/// zh: '正在读正反面…'
+	String get cardScanStatusRecognizing => '正在读正反面…';
+
+	/// zh: '有一面没读成功，其余结果已保留'
+	String get cardScanStatusPartial => '有一面没读成功，其余结果已保留';
+
+	/// zh: 'AI 矫正边界'
+	String get cardScanEdgeAction => 'AI 矫正边界';
+
+	/// zh: 'AI 提取信息'
+	String get cardScanExtractAction => 'AI 提取信息';
+
+	/// zh: '两步各管一件事，可以只用其中一步：先矫正图片，再读文字'
+	String get cardScanSplitHint => '两步各管一件事，可以只用其中一步：先矫正图片，再读文字';
+
+	/// zh: '边界识别失败'
+	String get cardScanEdgeFailed => '边界识别失败';
+
+	/// zh: '信息提取失败'
+	String get cardScanExtractFailed => '信息提取失败';
+
+	/// zh: '已按 AI 边界矫正'
+	String get cardScanEdgeDone => '已按 AI 边界矫正';
+
+	/// zh: '先拍或选一张照片'
+	String get cardScanNeedPhoto => '先拍或选一张照片';
+
+	/// zh: 'AI 处理'
+	String get cardScanAiSection => 'AI 处理';
+
 	/// zh: '读取失败，请检查模型是否支持图片'
 	String get cardPackReadFailed => '读取失败，请检查模型是否支持图片';
+
+	/// zh: '搜索'
+	String get cardPackSearch => '搜索';
+
+	/// zh: '关闭搜索'
+	String get cardPackSearchClose => '关闭搜索';
+
+	/// zh: '搜索卡片：名称、卡号、备注'
+	String get cardPackSearchCardsHint => '搜索卡片：名称、卡号、备注';
+
+	/// zh: '搜索记录：名称、分类、内容'
+	String get cardPackSearchRecordsHint => '搜索记录：名称、分类、内容';
+
+	/// zh: '没有匹配的内容'
+	String get cardPackSearchEmpty => '没有匹配的内容';
+
+	/// zh: '更多'
+	String get cardPackMore => '更多';
+
+	/// zh: '拍照识别'
+	String get cardPackNewScan => '拍照识别';
+
+	/// zh: '正反面各拍一张，交给 AI 读边界和文字'
+	String get cardPackNewScanHint => '正反面各拍一张，交给 AI 读边界和文字';
+
+	/// zh: '从相册导入'
+	String get cardPackNewGallery => '从相册导入';
+
+	/// zh: '选一张已有的照片当卡面'
+	String get cardPackNewGalleryHint => '选一张已有的照片当卡面';
+
+	/// zh: '手动创建'
+	String get cardPackNewManual => '手动创建';
+
+	/// zh: '不拍照，直接填字段'
+	String get cardPackNewManualHint => '不拍照，直接填字段';
+
+	/// zh: '显示方式'
+	String get cardPackDisplayMode => '显示方式';
+
+	/// zh: '同步'
+	String get cardPackSync => '同步';
+
+	/// zh: '同步中…'
+	String get cardPackSyncRunning => '同步中…';
+
+	/// zh: '上次同步失败'
+	String get cardPackSyncFailed => '上次同步失败';
+
+	/// zh: '查看'
+	String get cardPackSyncReview => '查看';
+
+	/// zh: '备份与恢复'
+	String get cardPackBackup => '备份与恢复';
+
+	/// zh: '导出文本'
+	String get cardPackExportText => '导出文本';
+
+	/// zh: '当前没有可导出的内容'
+	String get cardPackExportEmpty => '当前没有可导出的内容';
+
+	/// zh: '展示方向'
+	String get cardPackDisplayOrientation => '展示方向';
+
+	/// zh: '只影响列表里的排版，不改动、不旋转也不拉伸原图'
+	String get cardPackDisplayOrientationHint => '只影响列表里的排版，不改动、不旋转也不拉伸原图';
+
+	/// zh: '自动'
+	String get cardOrientAuto => '自动';
+
+	/// zh: '横版'
+	String get cardOrientLandscape => '横版';
+
+	/// zh: '竖版'
+	String get cardOrientPortrait => '竖版';
+
+	/// zh: '卡片方向'
+	String get cardOrientTitle => '卡片方向';
+
+	/// zh: '卡片模板'
+	String get cardTemplateTitle => '卡片模板';
+
+	/// zh: '卡面显示'
+	String get cardFaceStyleTitle => '卡面显示';
+
+	/// zh: '封面 + 信息'
+	String get cardFaceStyleFull => '封面 + 信息';
+
+	/// zh: '只显示封面'
+	String get cardFaceStyleCover => '只显示封面';
+
+	/// zh: '封面文字颜色'
+	String get cardInkTitle => '封面文字颜色';
+
+	/// zh: '跟随模板'
+	String get cardInkAuto => '跟随模板';
+
+	/// zh: '浅色'
+	String get cardInkLight => '浅色';
+
+	/// zh: '深色'
+	String get cardInkDark => '深色';
+
+	/// zh: '换成自己的卡面图后，文字可能看不清，可以在这里改成浅色或深色；会顺带加一层底衬和阴影。'
+	String get cardInkHint => '换成自己的卡面图后，文字可能看不清，可以在这里改成浅色或深色；会顺带加一层底衬和阴影。';
+
+	/// zh: '自定义字段'
+	String get cardDiyFieldsTitle => '自定义字段';
+
+	/// zh: '按住右侧 ⋮⋮ 手柄拖动排序'
+	String get cardDiyFieldsHint => '按住右侧 ⋮⋮ 手柄拖动排序';
+
+	/// zh: '添加字段'
+	String get cardDiyFieldAdd => '添加字段';
+
+	/// zh: '字段名'
+	String get cardDiyFieldName => '字段名';
+
+	/// zh: '内容'
+	String get cardDiyFieldValue => '内容';
+
+	/// zh: '删除字段'
+	String get cardDiyFieldRemove => '删除字段';
+
+	/// zh: '卡片信息'
+	String get cardInfoTitle => '卡片信息';
+
+	/// zh: '副标题'
+	String get cardSubtitleField => '副标题';
+
+	/// zh: '发卡机构'
+	String get cardIssuerField => '发卡机构';
+
+	/// zh: '持卡人'
+	String get cardHolderField => '持卡人';
+
+	/// zh: '有效期'
+	String get cardExpireField => '有效期';
+
+	/// zh: '条码 / 二维码内容'
+	String get cardBarcodeField => '条码 / 二维码内容';
+
+	/// zh: '填了就会在卡面上画一个条码位'
+	String get cardBarcodeHint => '填了就会在卡面上画一个条码位';
+
+	/// zh: '从照片读取信息（可选）'
+	String get cardReadFromPhoto => '从照片读取信息（可选）';
+
+	/// zh: '已把识别结果填入空着的字段'
+	String get cardScanExtractDone => '已把识别结果填入空着的字段';
+
+	/// zh: '从模板新建'
+	String get cardNewFromTemplate => '从模板新建';
+
+	/// zh: '选横版或竖版，挑一套卡面，再填信息'
+	String get cardNewFromTemplateHint => '选横版或竖版，挑一套卡面，再填信息';
+
+	/// zh: '导入卡面背景'
+	String get cardNewFromSkin => '导入卡面背景';
+
+	/// zh: '用你自己的图片，或外部 AI 生成的卡面皮肤'
+	String get cardNewFromSkinHint => '用你自己的图片，或外部 AI 生成的卡面皮肤';
+
+	/// zh: '卡面皮肤'
+	String get cardSkinTitle => '卡面皮肤';
+
+	/// zh: '模板自带背景；也可以换成自己的图片，文字一律由 App 绘制，不会写死在图里。'
+	String get cardSkinHint => '模板自带背景；也可以换成自己的图片，文字一律由 App 绘制，不会写死在图里。';
+
+	/// zh: '导入背景图'
+	String get cardSkinPick => '导入背景图';
+
+	/// zh: '外部 AI 卡面'
+	String get cardSkinExternalAi => '外部 AI 卡面';
+
+	/// zh: '已使用自定义背景（按卡面比例裁切，不拉伸）'
+	String get cardSkinApplied => '已使用自定义背景（按卡面比例裁切，不拉伸）';
+
+	/// zh: '移除'
+	String get cardSkinRemove => '移除';
+
+	/// zh: '外部 AI 生成卡面背景'
+	String get cardSkinExternalTitle => '外部 AI 生成卡面背景';
+
+	/// zh: '豆包 / 通义千问等工具都能用，复制下面的提示词去生成'
+	String get cardSkinExternalSubtitle => '豆包 / 通义千问等工具都能用，复制下面的提示词去生成';
+
+	/// zh: '让外部 AI 把照片里的卡片抠出来、拉正，只输出卡片本身，不要留背景。'
+	String get cardSkinExternalTip1 => '让外部 AI 把照片里的卡片抠出来、拉正，只输出卡片本身，不要留背景。';
+
+	/// zh: '生成后回到这里点「导入背景图」，App 会按卡面比例再让你裁一次。'
+	String get cardSkinExternalTip2 => '生成后回到这里点「导入背景图」，App 会按卡面比例再让你裁一次。';
+
+	/// zh: '正反两面可以各生成一张，两张比例一致即可。'
+	String get cardSkinExternalTip3 => '正反两面可以各生成一张，两张比例一致即可。';
+
+	/// zh: '裁切卡面'
+	String get cardCropTitle => '裁切卡面';
+
+	/// zh: '完成'
+	String get cardCropDone => '完成';
+
+	/// zh: '拖动和双指缩放，让卡片对齐到框内；框的比例就是卡面的比例，不会拉伸。'
+	String get cardCropHint => '拖动和双指缩放，让卡片对齐到框内；框的比例就是卡面的比例，不会拉伸。';
+
+	/// zh: '复位'
+	String get cardCropReset => '复位';
+
+	/// zh: '重新裁切'
+	String get cardCropAdjust => '重新裁切';
+
+	/// zh: '提示词已复制'
+	String get cardSkinPromptCopied => '提示词已复制';
+
+	/// zh: '复制横版提示词'
+	String get cardSkinCopyLandscape => '复制横版提示词';
+
+	/// zh: '复制竖版提示词'
+	String get cardSkinCopyPortrait => '复制竖版提示词';
+
+	/// zh: '导入生成的背景图'
+	String get cardSkinImport => '导入生成的背景图';
+
+	/// zh: '深色简约'
+	String get cardTplMidnight => '深色简约';
+
+	/// zh: '浅色极简'
+	String get cardTplPaper => '浅色极简';
+
+	/// zh: '蓝紫渐变'
+	String get cardTplAurora => '蓝紫渐变';
+
+	/// zh: '商务灰'
+	String get cardTplSlate => '商务灰';
+
+	/// zh: '玻璃拟态'
+	String get cardTplFrost => '玻璃拟态';
+
+	/// zh: '科技风'
+	String get cardTplGrid => '科技风';
+
+	/// zh: '会员卡风'
+	String get cardTplTicket => '会员卡风';
+
+	/// zh: '证件风'
+	String get cardTplId => '证件风';
+
+	/// zh: '墨黑竖版'
+	String get cardTplInk => '墨黑竖版';
+
+	/// zh: '暖阳渐变'
+	String get cardTplSunrise => '暖阳渐变';
+
+	/// zh: '曜石黑金'
+	String get cardTplObsidian => '曜石黑金';
+
+	/// zh: '深海斜纹'
+	String get cardTplStripe => '深海斜纹';
+
+	/// zh: '湖蓝渐变'
+	String get cardTplLagoon => '湖蓝渐变';
+
+	/// zh: '雾紫点阵'
+	String get cardTplLilac => '雾紫点阵';
 
 	/// zh: '删除'
 	String get cardPackDelete => '删除';
@@ -854,6 +1277,9 @@ class Translations$assistant$zh {
 	/// zh: '请先在「模型供应商」中填写 API Key。'
 	String get needApiKey => '请先在「模型供应商」中填写 API Key。';
 
+	/// zh: '上一条回复还在生成，先等它结束或点停止。'
+	String get alreadyStreaming => '上一条回复还在生成，先等它结束或点停止。';
+
 	/// zh: 'AI 助手配置'
 	String get settingTitle => 'AI 助手配置';
 
@@ -925,6 +1351,42 @@ class Translations$assistant$zh {
 
 	/// zh: '未配置'
 	String get historyModelUnset => '未配置';
+
+	/// zh: '归档'
+	String get sessionArchive => '归档';
+
+	/// zh: '取消归档'
+	String get sessionUnarchive => '取消归档';
+
+	/// zh: '返回会话'
+	String get sessionBackToChats => '返回会话';
+
+	/// zh: '归档里还没有会话'
+	String get sessionArchiveEmpty => '归档里还没有会话';
+
+	/// zh: '已选 {count} 项'
+	String sessionSelected({required Object count}) => '已选 ${count} 项';
+
+	/// zh: '全选'
+	String get sessionSelectAll => '全选';
+
+	/// zh: '取消全选'
+	String get sessionSelectNone => '取消全选';
+
+	/// zh: '重命名'
+	String get sessionRename => '重命名';
+
+	/// zh: '给这段会话起个名字'
+	String get sessionRenameHint => '给这段会话起个名字';
+
+	/// zh: '已归档 {count} 个会话'
+	String sessionArchived({required Object count}) => '已归档 ${count} 个会话';
+
+	/// zh: '已恢复 {count} 个会话'
+	String sessionUnarchived({required Object count}) => '已恢复 ${count} 个会话';
+
+	/// zh: '删除选中的 {count} 个会话？聊天记录会一起删除。'
+	String sessionDeleteSelected({required Object count}) => '删除选中的 ${count} 个会话？聊天记录会一起删除。';
 
 	/// zh: '停止生成'
 	String get stop => '停止生成';
@@ -3543,6 +4005,21 @@ class Translations$sync$zh {
 
 	/// zh: '地点删除应用'
 	String get kindPlaceTombstonePull => '地点删除应用';
+
+	/// zh: '上传卡包'
+	String get kindCardUpload => '上传卡包';
+
+	/// zh: '下载卡包'
+	String get kindCardDownload => '下载卡包';
+
+	/// zh: '跳过卡包'
+	String get kindCardSkip => '跳过卡包';
+
+	/// zh: '卡包删除推送'
+	String get kindCardTombstonePush => '卡包删除推送';
+
+	/// zh: '卡包删除应用'
+	String get kindCardTombstonePull => '卡包删除应用';
 
 	/// zh: '上传媒体'
 	String get kindMediaUpload => '上传媒体';

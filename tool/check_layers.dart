@@ -278,6 +278,10 @@ List<String> _checkRustFacades() {
 const Map<String, String> _legacyMaterialAllowlist = {
   'packages/feature_base/moodiary_picker/lib/src/picker_theme.dart':
       'wechat_assets_picker 的 pickerTheme 只吃 legacy ThemeData',
+  'mobile/lib/app/cardpack/card_face.dart':
+      '卡面绘制层要 Canvas/Paint/TextStyle/Colors 这些绘制原语，mui 不透传 Paint 级 API',
+  'mobile/lib/app/cardpack/card_templates.dart':
+      '模板色板是 Color 常量表，与 card_face 共用同一套绘制原语',
 };
 
 final RegExp _legacyMaterialRe = RegExp(
@@ -303,6 +307,14 @@ List<String> _checkLegacyMaterial() {
 }
 
 const Map<String, String> _themeAllowlist = {
+  'mobile/lib/app/cardpack/card_crop_page.dart':
+      '裁切页是暗房：黑底 + 白色裁切框/引导线，画在图片上，不跟主题走',
+  'mobile/lib/app/cardpack/card_pack_store.dart':
+      '卡面文字色是数据不是主题：浅/深两个固定色存进卡片行里，跟着卡片走',
+  'mobile/lib/app/cardpack/card_templates.dart':
+      '卡面模板是固定设计稿：每套皮肤自带配色，用户挑的就是这套颜色，不能跟着主题走',
+  'mobile/lib/app/cardpack/card_face.dart':
+      '卡面绘制层：描边与装饰的半透明白/黑是画在卡面上的叠层，不属于主题色板',
   'mobile/lib/app/glass_settings.dart':
       '玻璃效果设置里的实时预览：两块面板必须分别演示浅色/深色，不能跟着当前主题走，所以刻意用固定色',
   'packages/foundation/mui/lib/src/themes/': 'mui 的主题层就是色板与 token 的定义处',

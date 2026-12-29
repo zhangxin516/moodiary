@@ -36,9 +36,32 @@ class CardPackBackupAddon implements BackupAddon {
             'title': card.title,
             'number': card.number,
             'expiry': card.expiry,
+            'expiryMode': card.expiryMode,
+            'expiryStart': card.expiryStart,
+            'expiryEnd': card.expiryEnd,
             'note': card.note,
+            'fields': [
+              for (final field in card.fields)
+                {'name': field.name, 'value': field.value},
+            ],
+            // Scanner output rides along; older backups simply lack the keys.
+            'frontOcr': card.frontOcr,
+            'backOcr': card.backOcr,
+            'frontScan': card.frontScan,
+            'backScan': card.backScan,
+            'combined': card.combined,
+            'displayOrientation': card.displayOrientation,
+            // Template faces: skin choice and the info layer fields.
+            'templateId': card.templateId,
+            'subtitle': card.subtitle,
+            'issuer': card.issuer,
+            'holderName': card.holderName,
+            'barcode': card.barcode,
             'front': card.frontPath.isEmpty ? '' : p.basename(card.frontPath),
             'back': card.backPath.isEmpty ? '' : p.basename(card.backPath),
+            'skin': card.backgroundPath.isEmpty
+                ? ''
+                : p.basename(card.backgroundPath),
           },
       ],
       'records': [
@@ -61,7 +84,7 @@ class CardPackBackupAddon implements BackupAddon {
 
     final seen = <String>{};
     for (final card in cards) {
-      for (final path in [card.frontPath, card.backPath]) {
+      for (final path in [card.frontPath, card.backPath, card.backgroundPath]) {
         if (path.isEmpty) continue;
         final name = p.basename(path);
         if (!seen.add(name)) continue;
@@ -72,24 +95,15 @@ class CardPackBackupAddon implements BackupAddon {
     }
   }
 
-  static String cardKey(CardEntry card) => cardKeyOf(
-    card.title,
-    card.number,
-    card.expiry,
-    card.note,
-  );
+  static String cardKey(CardEntry card) =>
+      cardKeyOf(card.title, card.number, card.expiry, card.note);
 
   static String cardKeyOf(
     String title,
     String number,
     String expiry,
     String note,
-  ) => cardIdentity(
-    title: title,
-    number: number,
-    expiry: expiry,
-    note: note,
-  );
+  ) => cardIdentity(title: title, number: number, expiry: expiry, note: note);
 
   static String recordKey(CardRecord record) =>
       recordKeyOf(record.title, record.group, record.fields);
@@ -101,9 +115,7 @@ class CardPackBackupAddon implements BackupAddon {
   ) => recordIdentity(
     title: title,
     group: group,
-    fields: [
-      for (final field in fields) (field.name, field.value),
-    ],
+    fields: [for (final field in fields) (field.name, field.value)],
   );
 
   @override
@@ -117,9 +129,7 @@ class CardPackBackupAddon implements BackupAddon {
     var seq = 0;
     // Restoring the same backup twice must not double the pack, so every entry
     // is matched against what is already there by content, not by id.
-    final knownCards = {
-      for (final card in store.all()) cardKey(card),
-    };
+    final knownCards = {for (final card in store.all()) cardKey(card)};
     final knownRecords = {
       for (final record in store.records()) recordKey(record),
     };
@@ -130,7 +140,10 @@ class CardPackBackupAddon implements BackupAddon {
       final source = File(p.join(extractDir, 'cardpack', 'photo', name));
       if (!source.existsSync()) return '';
       final target = File(
-        p.join(store.photoDir, 'restored-${DateTime.now().microsecondsSinceEpoch}-${seq++}-$name'),
+        p.join(
+          store.photoDir,
+          'restored-${DateTime.now().microsecondsSinceEpoch}-${seq++}-$name',
+        ),
       );
       target.writeAsBytesSync(source.readAsBytesSync());
       return target.path;
@@ -144,13 +157,40 @@ class CardPackBackupAddon implements BackupAddon {
       final note = (raw['note'] ?? '').toString();
       final key = cardKeyOf(title, number, expiry, note);
       if (!knownCards.add(key)) continue;
+      final fields = <CardField>[];
+      for (final field in (raw['fields'] as List<Object?>? ?? const [])) {
+        if (field is! Map) continue;
+        fields.add(
+          CardField(
+            name: (field['name'] ?? '').toString(),
+            value: (field['value'] ?? '').toString(),
+          ),
+        );
+      }
       store.insert(
         title: title,
         number: number,
         expiry: expiry,
+        expiryMode: (raw['expiryMode'] ?? cardExpiryNone).toString(),
+        expiryStart: (raw['expiryStart'] ?? '').toString(),
+        expiryEnd: (raw['expiryEnd'] ?? '').toString(),
         note: note,
+        fields: fields,
         frontPath: copyPhoto(raw['front']),
         backPath: copyPhoto(raw['back']),
+        frontOcr: (raw['frontOcr'] ?? '').toString(),
+        backOcr: (raw['backOcr'] ?? '').toString(),
+        frontScan: (raw['frontScan'] ?? '').toString(),
+        backScan: (raw['backScan'] ?? '').toString(),
+        combined: (raw['combined'] ?? '').toString(),
+        displayOrientation: (raw['displayOrientation'] ?? cardOrientAuto)
+            .toString(),
+        templateId: (raw['templateId'] ?? '').toString(),
+        backgroundPath: copyPhoto(raw['skin']),
+        subtitle: (raw['subtitle'] ?? '').toString(),
+        issuer: (raw['issuer'] ?? '').toString(),
+        holderName: (raw['holderName'] ?? '').toString(),
+        barcode: (raw['barcode'] ?? '').toString(),
       );
     }
 

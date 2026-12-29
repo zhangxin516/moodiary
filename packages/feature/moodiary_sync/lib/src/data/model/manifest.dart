@@ -117,10 +117,17 @@ class SyncKeys {
   static const String mediaInfoPrefix = 'm:';
   static const String placePrefix = 'p:';
 
+  /// Card pack entries. They reuse the diary manifest so one sync pass covers
+  /// the whole app; the prefixes keep the kinds apart in the applier.
+  static const String cardPrefix = 'k:';
+  static const String recordPrefix = 'r:';
+
   static String diary(String id) => '$diaryPrefix$id';
   static String category(String id) => '$categoryPrefix$id';
   static String mediaInfo(String fileName) => '$mediaInfoPrefix$fileName';
   static String place(String id) => '$placePrefix$id';
+  static String card(String uid) => '$cardPrefix$uid';
+  static String record(String uid) => '$recordPrefix$uid';
 
   static const String manifestPath = 'manifest.json';
 
@@ -133,6 +140,14 @@ class SyncKeys {
   static String categoryObjectPath(String id) => 'category/$id.json';
 
   static String placeObjectPath(String id) => 'place/$id.json';
+
+  static String cardObjectPath(String uid) => 'card/$uid.json';
+
+  static String recordObjectPath(String uid) => 'record/$uid.json';
+
+  /// Card images are content addressed: one object per hash, shared by every
+  /// card that uses the same picture.
+  static String cardBlobPath(String hash) => 'cardblob/$hash';
 
   static String mediaInfoObjectPath(String fileName) {
     final i = fileName.indexOf('-');

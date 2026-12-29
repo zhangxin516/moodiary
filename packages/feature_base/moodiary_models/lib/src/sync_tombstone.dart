@@ -16,10 +16,14 @@ abstract class SyncTombstone with _$SyncTombstone {
   static const String diaryPrefix = 'd:';
   static const String categoryPrefix = 'c:';
   static const String placePrefix = 'p:';
+  static const String cardPrefix = 'k:';
+  static const String recordPrefix = 'r:';
 
   static String diaryKey(String diaryId) => '$diaryPrefix$diaryId';
   static String categoryKey(String categoryId) => '$categoryPrefix$categoryId';
   static String placeKey(String placeId) => '$placePrefix$placeId';
+  static String cardKey(String uid) => '$cardPrefix$uid';
+  static String recordKey(String uid) => '$recordPrefix$uid';
 
   factory SyncTombstone.forDiary(String diaryId, {required DateTime at}) =>
       SyncTombstone(
@@ -44,12 +48,28 @@ abstract class SyncTombstone with _$SyncTombstone {
         pushedBackends: const [],
       );
 
+  factory SyncTombstone.forCard(String uid, {required DateTime at}) =>
+      SyncTombstone(
+        key: cardKey(uid),
+        timeMs: at.millisecondsSinceEpoch,
+        pushedBackends: const [],
+      );
+
+  factory SyncTombstone.forRecord(String uid, {required DateTime at}) =>
+      SyncTombstone(
+        key: recordKey(uid),
+        timeMs: at.millisecondsSinceEpoch,
+        pushedBackends: const [],
+      );
+
   TombstoneKind? get kind {
     if (key.length < 2) return null;
     return switch (key.substring(0, 2)) {
       diaryPrefix => .diary,
       categoryPrefix => .category,
       placePrefix => .place,
+      cardPrefix => .card,
+      recordPrefix => .record,
       _ => null,
     };
   }
@@ -60,4 +80,4 @@ abstract class SyncTombstone with _$SyncTombstone {
       _$SyncTombstoneFromJson(json);
 }
 
-enum TombstoneKind { diary, category, place }
+enum TombstoneKind { diary, category, place, card, record }

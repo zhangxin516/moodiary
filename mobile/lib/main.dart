@@ -6,7 +6,8 @@ import 'package:fast_image/fast_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:moodiary_assistant/moodiary_assistant.dart' show CardPackBridges;
+import 'package:moodiary_assistant/moodiary_assistant.dart'
+    show CardPackBridges;
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_di/moodiary_di.dart';
@@ -22,6 +23,7 @@ import 'package:moodiary_mobile/app/build_badge.dart';
 import 'package:moodiary_mobile/app/cardpack/card_pack_backup.dart';
 import 'package:moodiary_mobile/app/cardpack/card_pack_bridge_impl.dart';
 import 'package:moodiary_mobile/app/cardpack/card_pack_search.dart';
+import 'package:moodiary_mobile/app/cardpack/card_pack_sync_impl.dart';
 import 'package:moodiary_mobile/app/di/bootstrap.dart';
 import 'package:moodiary_mobile/app/di/di.dart';
 import 'package:moodiary_mobile/app/glass_settings.dart';
@@ -37,6 +39,10 @@ import 'package:moodiary_utils/moodiary_utils.dart';
 
 Future<void> _initSystem() async {
   await FastImageRuntime.init();
+  // An arm64 build running through an x86_64 emulator's translator crashes
+  // inside the native image library when a download is warmed. The warm-up is
+  // only an optimisation, so it is skipped in that case.
+  ArchiveApplier.warmImageDerivativesOnDownload = !_runningTranslated();
 
   await bootstrapPlatform();
   await configureDependencies();
@@ -45,6 +51,8 @@ Future<void> _initSystem() async {
   SearchExtraSources.register(const CardPackSearchSource());
   // The assistant's card-pack tools go through this seam.
   CardPackBridges.register(const CardPackBridgeImpl());
+  // Cards and records travel with the diary sync through this bridge.
+  CardPackSyncImpl.instance.install();
   await AppLockPin.load();
 
   try {
@@ -199,16 +207,16 @@ class Moodiary extends ConsumerWidget {
           child: GlassSettingsScope(
             child: MaterialUiCompatibilityBridge(
               child: FrostedGlassOverlayComponent(
-              child: ValueListenableBuilder<String>(
-                valueListenable: MoodiaryKVs.moodPalette.getNotifier(),
-                builder: (context, palette, child) => MoodPaletteScope(
-                  palette: MoodPalette.fromName(palette),
-                  child: child!,
+                child: ValueListenableBuilder<String>(
+                  valueListenable: MoodiaryKVs.moodPalette.getNotifier(),
+                  builder: (context, palette, child) => MoodPaletteScope(
+                    palette: MoodPalette.fromName(palette),
+                    child: child!,
+                  ),
+                  child: AppLockObserver(
+                    child: FlutterSmartDialog.init()(context, child!),
+                  ),
                 ),
-                child: AppLockObserver(
-                  child: FlutterSmartDialog.init()(context, child!),
-                ),
-              ),
               ),
             ),
           ),
@@ -224,5 +232,24 @@ class Moodiary extends ConsumerWidget {
       ],
       supportedLocales: AppLocaleUtils.supportedLocales,
     );
+  }
+}
+
+/// True when this process runs on an x86 host — an emulator translating an
+/// arm64 build. The native image library is unreliable there, and only there.
+bool _runningTranslated() {
+  try {
+    final cpu = File('/proc/cpuinfo').readAsStringSync();
+    final hasArm =
+        cpu.contains('aarch64') ||
+        cpu.contains('ARMv8') ||
+        cpu.contains('CPU architecture: 8');
+    final hasX86 =
+        cpu.contains('GenuineIntel') ||
+        cpu.contains('AuthenticAMD') ||
+        cpu.contains('x86_64');
+    return hasX86 && !hasArm;
+  } catch (_) {
+    return false;
   }
 }

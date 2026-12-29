@@ -564,7 +564,10 @@ abstract final class AssistantToolRegistry {
             'type': 'string',
             'enum': ['create', 'update', 'delete'],
           },
-          'type': {'type': 'string', 'enum': ['card', 'record']},
+          'type': {
+            'type': 'string',
+            'enum': ['card', 'record'],
+          },
           'id': {
             'type': 'integer',
             'description': 'Required for update and delete.',
@@ -697,7 +700,9 @@ abstract final class AssistantToolRegistry {
       l10n.assistant.toolMatched(count: count),
       ?_cardPackText(input['query']),
       if (_cardPackText(input['startDate']) case final a?)
-        _cardPackText(input['endDate']) == null ? a : '$a – ${input['endDate']}',
+        _cardPackText(input['endDate']) == null
+            ? a
+            : '$a – ${input['endDate']}',
     ];
     return parts.join(' · ');
   }
@@ -1624,6 +1629,7 @@ Future<String> _writeCardPack(Map<String, dynamic> input) async {
   }
   return bridge.write(input);
 }
+
 String? _cardPackText(Object? value) {
   if (value == null) return null;
   final text = value.toString().trim();

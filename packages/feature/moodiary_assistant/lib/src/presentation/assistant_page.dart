@@ -9,6 +9,7 @@ import 'package:moodiary_assistant/src/application/chat_items.dart';
 import 'package:moodiary_assistant/src/application/context_compaction_controller.dart';
 import 'package:moodiary_assistant/src/application/diary_citation.dart';
 import 'package:moodiary_assistant/src/application/session_title_controller.dart';
+import 'package:moodiary_assistant/src/application/stream_host.dart';
 import 'package:moodiary_assistant/src/application/tool_approval.dart';
 import 'package:moodiary_assistant/src/data/assistant.dart';
 import 'package:moodiary_assistant/src/data/assistant_defs.dart';
@@ -95,7 +96,12 @@ class _AssistantPageState extends State<AssistantPage> {
 
   late final AssistantChatController _chat;
 
-  StreamSubscription<AssistantStreamEvent>? _streamSub;
+  /// Cursor into [AssistantStreamHost.events]: everything before it has already
+  /// been applied to this page.
+  int _streamCursor = 0;
+
+  /// Whether this page is listening to the host right now.
+  bool _hostAttached = false;
 
   AssistantTurn? _streamingMessage;
 
@@ -287,9 +293,17 @@ class _AssistantPageState extends State<AssistantPage> {
     _inputController.dispose();
     _inputFocusNode.dispose();
     _chatScroll.dispose();
-    _streamSub?.cancel();
+    // Leaving the page must not stop the answer: the host keeps the stream
+    // running and buffers it, so coming back picks up right where it was.
+    _detachHost();
     _chat.dispose();
     super.dispose();
+  }
+
+  void _detachHost() {
+    if (!_hostAttached) return;
+    _hostAttached = false;
+    AssistantStreamHost.instance.removeListener(_onHostEvent);
   }
 
   Future<void> _refreshReady() async {
@@ -548,8 +562,7 @@ class _AssistantPageState extends State<AssistantPage> {
 
   Future<void> _loadSession(ChatSession session) async {
     _generation++;
-    _streamSub?.cancel();
-    _streamSub = null;
+    _detachHost();
     _streamingMessage = null;
     _staleReplyIds = [];
     _turnWidgets.clear();
@@ -561,6 +574,8 @@ class _AssistantPageState extends State<AssistantPage> {
     });
     await Future.wait([_chat.loadSession(session.id), _refreshReady()]);
     if (!mounted) return;
+    // An answer produced while the page was gone continues here.
+    _adoptRunningStream(session);
     _syncCompactionNotice();
     _syncModelSwitchNotices();
     _listKey.currentState?.pinToBottom();
@@ -727,8 +742,8 @@ class _AssistantPageState extends State<AssistantPage> {
   Future<void> _regenerate() async {
     if (_sending || !_disclaimerAccepted) return;
     final gen = ++_generation;
-    _streamSub?.cancel();
-    _streamSub = null;
+    _detachHost();
+    unawaited(AssistantStreamHost.instance.cancel());
     _streamingMessage = null;
 
     final items = _chat.items;
@@ -852,63 +867,96 @@ class _AssistantPageState extends State<AssistantPage> {
       if (!mounted || gen != _generation) return;
     }
 
-    final needApiKeyText = l10n.assistant.needApiKey;
-    var errored = false;
-    try {
-      _streamSub = getIt<AssistantService>()
-          .chat(request)
-          .listen(
-            (event) {
-              if (gen != _generation) return;
-              switch (event.kind) {
-                case .text:
-                  _appendDelta(event.text);
-                case .reasoning:
-                  _appendReasoning(event.text);
-                case .tool:
-                  _freezeThinkingOnTool();
-                case .toolStarted:
-                  _applyToolStarted(event.callId, event.text, event.argsJson);
-                case .toolFinished:
-                  _applyToolFinished(event.callId, event.text);
-                case .usage:
-                  _applyUsage(event.inputTokens, event.outputTokens);
-                case .turn:
-                  _applyTurn(event);
-                case .turnDiscarded:
-                  _discardTurn();
-              }
-            },
-            onError: (Object e) {
-              if (gen != _generation) return;
-              errored = true;
-              if (e is AssistantNotConfiguredException) {
-                _appendDelta(needApiKeyText);
-                _refreshReady();
-              } else {
-                _appendDelta(
-                  l10n.assistant.streamError(error: _errorText(l10n, e)),
-                );
-              }
-              _finalizeStreaming(persist: true);
-              if (mounted) setState(() => _sending = false);
-              unawaited(_maybeCompact());
-              _flushQueued();
-            },
-            onDone: () {
-              if (gen != _generation) return;
-              if (errored) return;
-              _finalizeStreaming(persist: true);
-              if (mounted) setState(() => _sending = false);
-              unawaited(_maybeCompact());
-              _flushQueued();
-            },
-          );
-    } catch (e) {
-      _appendDelta(l10n.assistant.requestFailed(error: '$e'));
+    final host = AssistantStreamHost.instance;
+    // Hand the stream to the host, so navigating away no longer cancels it.
+    // The page only drains the events it has not applied yet.
+    final started = host.start(
+      sessionKey: session?.id ?? '',
+      stream: getIt<AssistantService>().chat(request),
+    );
+    if (!started) {
+      _appendDelta(l10n.assistant.alreadyStreaming);
       _finalizeStreaming(persist: false);
       if (mounted) setState(() => _sending = false);
+      return;
     }
+    _streamCursor = 0;
+    _hostAttached = true;
+    host.addListener(_onHostEvent);
+    _onHostEvent();
+  }
+
+  /// Applies whatever the host has produced since the last drain.
+  ///
+  /// The same code path serves the live answer and the replay after coming
+  /// back to the page, so a resumed answer cannot diverge from a fresh one.
+  void _onHostEvent() {
+    final host = AssistantStreamHost.instance;
+    if (!_hostAttached) return;
+    final events = host.events;
+    while (_streamCursor < events.length) {
+      final event = events[_streamCursor++];
+      switch (event.kind) {
+        case .text:
+          _appendDelta(event.text);
+        case .reasoning:
+          _appendReasoning(event.text);
+        case .tool:
+          _freezeThinkingOnTool();
+        case .toolStarted:
+          _applyToolStarted(event.callId, event.text, event.argsJson);
+        case .toolFinished:
+          _applyToolFinished(event.callId, event.text);
+        case .usage:
+          _applyUsage(event.inputTokens, event.outputTokens);
+        case .turn:
+          _applyTurn(event);
+        case .turnDiscarded:
+          _discardTurn();
+      }
+    }
+    if (!host.finished) return;
+    _hostAttached = false;
+    host.removeListener(_onHostEvent);
+    final error = host.error;
+    if (error != null) {
+      final l10n = context.l10n;
+      if (error is AssistantNotConfiguredException) {
+        _appendDelta(l10n.assistant.needApiKey);
+        _refreshReady();
+      } else {
+        _appendDelta(
+          l10n.assistant.streamError(error: _errorText(l10n, error)),
+        );
+      }
+    }
+    _finalizeStreaming(persist: true);
+    if (mounted) setState(() => _sending = false);
+    unawaited(_maybeCompact());
+    _flushQueued();
+  }
+
+  /// Re-attaches to a run that started before this page was built (the user
+  /// left the conversation and came back), replaying what was already produced.
+  void _adoptRunningStream(ChatSession? session) {
+    final host = AssistantStreamHost.instance;
+    if (host.finished) return;
+    if (session == null || host.sessionKey != session.id) return;
+    if (_hostAttached) return;
+    final placeholder = AssistantTurn.assistant(
+      '',
+      streaming: true,
+      createdAt: DateTime.timestamp(),
+      model: _modelId,
+      providerId: _provider?.id ?? '',
+    );
+    _chat.beginStreaming(placeholder);
+    _streamingMessage = placeholder;
+    _streamCursor = 0;
+    _hostAttached = true;
+    host.addListener(_onHostEvent);
+    setState(() => _sending = true);
+    _onHostEvent();
   }
 
   List<AssistantMessage> _buildHistory() {
@@ -1078,8 +1126,8 @@ class _AssistantPageState extends State<AssistantPage> {
     if (queued != null) _inputController.text = queued;
     _approvalGate.declineAll();
     _generation++;
-    _streamSub?.cancel();
-    _streamSub = null;
+    _detachHost();
+    unawaited(AssistantStreamHost.instance.cancel());
     _finalizeStreaming(persist: true);
     setState(() => _sending = false);
   }
@@ -1643,58 +1691,54 @@ class _ModelChip extends StatelessWidget {
           color: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
         ),
         child: Row(
-            mainAxisSize: .min,
-            children: [
-              if (providerMissing)
-                Icon(LucideIcons.triangleAlert, size: 16, color: scheme.error)
-              else
-                Icon(
-                  LucideIcons.cpu,
-                  size: 15,
-                  color: scheme.onSurfaceVariant,
-                ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  modelLabel.isEmpty
-                      ? l10n.assistant.historyModelUnset
-                      : modelLabel,
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                  style: broken
-                      ? typography.labelSmall.error
-                      : typography.labelSmall.onSurface,
-                ),
+          mainAxisSize: .min,
+          children: [
+            if (providerMissing)
+              Icon(LucideIcons.triangleAlert, size: 16, color: scheme.error)
+            else
+              Icon(LucideIcons.cpu, size: 15, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                modelLabel.isEmpty
+                    ? l10n.assistant.historyModelUnset
+                    : modelLabel,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: broken
+                    ? typography.labelSmall.error
+                    : typography.labelSmall.onSurface,
               ),
-              if (modelMissing) ...[
-                const SizedBox(width: 6),
-                Text(
-                  l10n.assistant.modelNotInCatalog,
-                  style: typography.labelSmall.error,
-                ),
-              ] else if (catalogMissing) ...[
-                const SizedBox(width: 6),
-                Icon(
-                  LucideIcons.cloudOff,
-                  size: 14,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
-              if (levelLabel.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Text(
-                  '· $levelLabel',
-                  style: typography.labelSmall.onSurfaceVariant,
-                ),
-              ],
-              const SizedBox(width: 4),
+            ),
+            if (modelMissing) ...[
+              const SizedBox(width: 6),
+              Text(
+                l10n.assistant.modelNotInCatalog,
+                style: typography.labelSmall.error,
+              ),
+            ] else if (catalogMissing) ...[
+              const SizedBox(width: 6),
               Icon(
-                LucideIcons.chevronDown,
-                size: 15,
+                LucideIcons.cloudOff,
+                size: 14,
                 color: scheme.onSurfaceVariant,
               ),
             ],
-          ),
+            if (levelLabel.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Text(
+                '· $levelLabel',
+                style: typography.labelSmall.onSurfaceVariant,
+              ),
+            ],
+            const SizedBox(width: 4),
+            Icon(
+              LucideIcons.chevronDown,
+              size: 15,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2561,32 +2605,254 @@ class _BubbleActionButton extends StatelessWidget {
   }
 }
 
-class AssistantSessionListPage extends StatelessWidget {
+class AssistantSessionListPage extends StatefulWidget {
   const AssistantSessionListPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  State<AssistantSessionListPage> createState() =>
+      _AssistantSessionListPageState();
+}
+
+class _AssistantSessionListPageState extends State<AssistantSessionListPage> {
+  List<ChatSession>? _sessions;
+  StreamSubscription<void>? _sub;
+
+  /// Sessions picked by long press. Non-empty means selection mode, exactly
+  /// like the diary feed and the card pack.
+  final Set<String> _picked = <String>{};
+
+  /// Showing the archive instead of the everyday chats.
+  bool _archived = false;
+
+  bool get _selecting => _picked.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _sub = getIt<ChatRepository>().sessionEvents.listen((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final repo = getIt<ChatRepository>();
+    final sessions = _archived
+        ? await repo.getArchivedSessions()
+        : await repo.getSessions();
+    if (mounted) setState(() => _sessions = sessions);
+  }
+
+  void _clear() => setState(_picked.clear);
+
+  void _toggle(String id) => setState(() {
+    if (!_picked.remove(id)) _picked.add(id);
+  });
+
+  void _enter(String id) => setState(() => _picked.add(id));
+
+  void _toggleArchiveView() {
+    setState(() {
+      _archived = !_archived;
+      _picked.clear();
+      _sessions = null;
+    });
+    _load();
+  }
+
+  ChatSession? _sessionById(String id) {
+    for (final session in _sessions ?? const <ChatSession>[]) {
+      if (session.id == id) return session;
+    }
+    return null;
+  }
+
+  Future<void> _renamePicked() async {
+    if (_picked.length != 1) return;
+    final id = _picked.first;
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.assistant.settingFunctionAIAssistant),
-        actions: [
-          IconButton(
-            tooltip: l10n.assistant.menuSettings,
-            icon: const Icon(LucideIcons.settings2),
-            onPressed: () => const AssistantSettingRoute().push(context),
+    final name = await MAlert.prompt(
+      context,
+      title: l10n.assistant.sessionRename,
+      hintText: l10n.assistant.sessionRenameHint,
+      initialValue: _sessionById(id)?.title ?? '',
+      confirmLabel: l10n.common.save,
+      maxLength: 80,
+    );
+    if (name == null || name.trim().isEmpty) return;
+    await getIt<ChatRepository>().renameSession(id, name);
+    if (!mounted) return;
+    _clear();
+  }
+
+  Future<void> _archivePicked() async {
+    final ids = _picked.toList();
+    if (ids.isEmpty) return;
+    await getIt<ChatRepository>().setSessionsArchived(ids, !_archived);
+    if (!mounted) return;
+    final l10n = context.l10n;
+    _clear();
+    toast.success(
+      message: _archived
+          ? l10n.assistant.sessionUnarchived(count: ids.length)
+          : l10n.assistant.sessionArchived(count: ids.length),
+    );
+  }
+
+  Future<void> _deletePicked() async {
+    final ids = _picked.toList();
+    if (ids.isEmpty) return;
+    final l10n = context.l10n;
+    final ok = await MAlert.confirm(
+      context,
+      title: l10n.common.delete,
+      message: l10n.assistant.sessionDeleteSelected(count: ids.length),
+      confirmLabel: l10n.common.delete,
+      isDestructive: true,
+    );
+    if (!ok) return;
+    final repo = getIt<ChatRepository>();
+    for (final id in ids) {
+      await repo.deleteSession(id);
+    }
+    if (!mounted) return;
+    _clear();
+  }
+
+  void _open(ChatSession session) => AssistantConversationRoute(
+    sessionId: session.id,
+    title: session.title,
+  ).push(context);
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _clear();
+      },
+      child: Scaffold(
+        appBar: _selecting ? _selectionAppBar(context) : _normalAppBar(context),
+        body: _body(context),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _normalAppBar(BuildContext context) {
+    final l10n = context.l10n;
+    return AppBar(
+      title: Text(
+        _archived
+            ? l10n.assistant.sessionArchive
+            : l10n.assistant.settingFunctionAIAssistant,
+      ),
+      actions: [
+        IconButton(
+          tooltip: _archived
+              ? l10n.assistant.sessionBackToChats
+              : l10n.assistant.sessionArchive,
+          icon: Icon(
+            _archived ? LucideIcons.archiveRestore : LucideIcons.archive,
           ),
-        ],
+          onPressed: _toggleArchiveView,
+        ),
+        IconButton(
+          tooltip: l10n.assistant.menuSettings,
+          icon: const Icon(LucideIcons.settings2),
+          onPressed: () => const AssistantSettingRoute().push(context),
+        ),
+      ],
+    );
+  }
+
+  PreferredSizeWidget _selectionAppBar(BuildContext context) {
+    final l10n = context.l10n;
+    final count = _picked.length;
+    final sessions = _sessions ?? const <ChatSession>[];
+    final all =
+        sessions.isNotEmpty && sessions.every((s) => _picked.contains(s.id));
+    return AppBar(
+      leading: IconButton(
+        tooltip: l10n.common.cancel,
+        icon: const Icon(LucideIcons.x),
+        onPressed: _clear,
       ),
-      body: _SessionListView(
-        onSelect: (session) => AssistantConversationRoute(
-          sessionId: session.id,
-          title: session.title,
-        ).push(context),
-        onDelete: (session) =>
-            getIt<ChatRepository>().deleteSession(session.id),
-        padding: .only(bottom: 8 + MediaQuery.paddingOf(context).bottom),
-      ),
+      title: Text(l10n.assistant.sessionSelected(count: count)),
+      actions: [
+        IconButton(
+          tooltip: all
+              ? l10n.assistant.sessionSelectNone
+              : l10n.assistant.sessionSelectAll,
+          icon: Icon(all ? LucideIcons.squareCheckBig : LucideIcons.listChecks),
+          onPressed: () => setState(() {
+            if (all) {
+              _picked.clear();
+            } else {
+              _picked
+                ..clear()
+                ..addAll([for (final s in sessions) s.id]);
+            }
+          }),
+        ),
+        IconButton(
+          tooltip: l10n.assistant.sessionRename,
+          icon: const Icon(LucideIcons.pencilLine),
+          onPressed: count == 1 ? _renamePicked : null,
+        ),
+        IconButton(
+          tooltip: _archived
+              ? l10n.assistant.sessionUnarchive
+              : l10n.assistant.sessionArchive,
+          icon: Icon(
+            _archived ? LucideIcons.archiveRestore : LucideIcons.archive,
+          ),
+          onPressed: count == 0 ? null : _archivePicked,
+        ),
+        IconButton(
+          tooltip: l10n.common.delete,
+          icon: const Icon(LucideIcons.trash2),
+          onPressed: count == 0 ? null : _deletePicked,
+        ),
+      ],
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final sessions = _sessions;
+    if (sessions == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (sessions.isEmpty) return _EmptySessions(archived: _archived);
+    final entries = <_HistoryEntry>[
+      for (final group in sessionHistoryGroups(
+        sessions,
+        now: DateTime.now(),
+      )) ...[
+        _HistoryHeader(group.bucket),
+        for (final session in group.sessions)
+          _HistoryRow(session, group.bucket),
+      ],
+    ];
+    return ListView.builder(
+      padding: .only(bottom: 8 + MediaQuery.paddingOf(context).bottom),
+      itemCount: entries.length,
+      itemBuilder: (context, index) => switch (entries[index]) {
+        _HistoryHeader(:final bucket) => _HistoryGroupLabel(bucket),
+        _HistoryRow(:final session, :final bucket) => _SessionTile(
+          session: session,
+          bucket: bucket,
+          selecting: _selecting,
+          selected: _picked.contains(session.id),
+          archived: _archived,
+          onTap: _selecting ? () => _toggle(session.id) : () => _open(session),
+          onLongPress: () => _enter(session.id),
+          onDelete: () => getIt<ChatRepository>().deleteSession(session.id),
+        ),
+      },
     );
   }
 }
@@ -2640,86 +2906,6 @@ class _HistoryRow extends _HistoryEntry {
   const _HistoryRow(this.session, this.bucket);
 }
 
-class _SessionListView extends StatefulWidget {
-  final void Function(ChatSession session) onSelect;
-
-  final void Function(ChatSession session) onDelete;
-
-  final EdgeInsetsGeometry padding;
-
-  const _SessionListView({
-    required this.onSelect,
-    required this.onDelete,
-    this.padding = EdgeInsets.zero,
-  });
-
-  @override
-  State<_SessionListView> createState() => _SessionListViewState();
-}
-
-class _SessionListViewState extends State<_SessionListView> {
-  List<ChatSession>? _sessions;
-  StreamSubscription<void>? _sub;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    _sub = getIt<ChatRepository>().sessionEvents.listen((_) => _load());
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final sessions = await getIt<ChatRepository>().getAllSessions();
-    if (mounted) setState(() => _sessions = sessions);
-  }
-
-  List<_HistoryEntry> _entries(List<ChatSession> sessions) {
-    return [
-      for (final group in sessionHistoryGroups(
-        sessions,
-        now: DateTime.now(),
-      )) ...[
-        _HistoryHeader(group.bucket),
-        for (final session in group.sessions)
-          _HistoryRow(session, group.bucket),
-      ],
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final sessions = _sessions;
-    return switch (sessions) {
-      null => const Center(child: CircularProgressIndicator()),
-      [] => const _EmptySessions(),
-      final list => Builder(
-        builder: (context) {
-          final entries = _entries(list);
-          return ListView.builder(
-            padding: widget.padding,
-            itemCount: entries.length,
-            itemBuilder: (context, index) => switch (entries[index]) {
-              _HistoryHeader(:final bucket) => _HistoryGroupLabel(bucket),
-              _HistoryRow(:final session, :final bucket) => _SessionTile(
-                session: session,
-                bucket: bucket,
-                onTap: () => widget.onSelect(session),
-                onDelete: () => widget.onDelete(session),
-              ),
-            },
-          );
-        },
-      ),
-    };
-  }
-}
-
 class _HistoryGroupLabel extends StatelessWidget {
   final SessionHistoryBucket bucket;
 
@@ -2744,7 +2930,9 @@ class _HistoryGroupLabel extends StatelessWidget {
 }
 
 class _EmptySessions extends StatelessWidget {
-  const _EmptySessions();
+  const _EmptySessions({this.archived = false});
+
+  final bool archived;
 
   @override
   Widget build(BuildContext context) {
@@ -2754,13 +2942,15 @@ class _EmptySessions extends StatelessWidget {
         mainAxisSize: .min,
         children: [
           Icon(
-            LucideIcons.messagesSquare,
+            archived ? LucideIcons.archive : LucideIcons.messagesSquare,
             size: 40,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
           ),
           const SizedBox(height: 12),
           Text(
-            context.l10n.assistant.historyEmpty,
+            archived
+                ? context.l10n.assistant.sessionArchiveEmpty
+                : context.l10n.assistant.historyEmpty,
             style: context.theme.typography.bodyMedium.onSurfaceVariant,
           ),
         ],
@@ -2773,13 +2963,21 @@ class _SessionTile extends StatelessWidget {
   final ChatSession session;
   final SessionHistoryBucket bucket;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final VoidCallback onDelete;
+  final bool selecting;
+  final bool selected;
+  final bool archived;
 
   const _SessionTile({
     required this.session,
     required this.bucket,
     required this.onTap,
+    required this.onLongPress,
     required this.onDelete,
+    this.selecting = false,
+    this.selected = false,
+    this.archived = false,
   });
 
   String _time() => switch (bucket) {
@@ -2804,6 +3002,63 @@ class _SessionTile extends StatelessWidget {
     final scheme = context.theme.colors;
     final typography = context.theme.typography;
     final l10n = context.l10n;
+    final row = MInkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: AnimatedContainer(
+        duration: Durations.short3,
+        color: selected
+            ? scheme.primaryContainer.withValues(alpha: 0.35)
+            : Colors.transparent,
+        padding: const .symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            if (selecting) ...[
+              AnimatedContainer(
+                duration: Durations.short3,
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: .circle,
+                  color: selected
+                      ? scheme.primary
+                      : scheme.surfaceContainerLowest,
+                  border: .all(
+                    color: selected ? scheme.primary : scheme.outline,
+                    width: 1.25,
+                  ),
+                ),
+                child: selected
+                    ? Icon(LucideIcons.check, size: 13, color: scheme.onPrimary)
+                    : null,
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(
+                _sessionTitle(session, l10n),
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: typography.bodyMedium.onSurface,
+              ),
+            ),
+            if (archived) ...[
+              const SizedBox(width: 8),
+              Icon(
+                LucideIcons.archive,
+                size: 14,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+            const SizedBox(width: 12),
+            Text(_time(), style: typography.labelSmall.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+    // Swipe-to-delete stays out of the way while picking; in selection mode the
+    // toolbar owns deletion, and a stray swipe would be ambiguous.
+    if (selecting) return row;
     return Dismissible(
       key: ValueKey(session.id),
       direction: .endToStart,
@@ -2823,26 +3078,7 @@ class _SessionTile extends StatelessWidget {
           ),
         ),
       ),
-      child: MInkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const .symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _sessionTitle(session, l10n),
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                  style: typography.bodyMedium.onSurface,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(_time(), style: typography.labelSmall.onSurfaceVariant),
-            ],
-          ),
-        ),
-      ),
+      child: row,
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_platform/moodiary_platform.dart';
+import 'package:moodiary_sync/src/data/card_pack_sync.dart';
 import 'package:moodiary_sync/src/data/codec.dart';
 import 'package:moodiary_sync/src/data/media_refs.dart';
 import 'package:moodiary_sync/src/data/model/manifest.dart';
@@ -62,6 +63,13 @@ class RestorePolicy extends ArchiveApplyPolicy {
 }
 
 class ArchiveApplier {
+  /// Whether a freshly downloaded image is handed to the native image cache.
+  ///
+  /// Warming is a pure optimisation, and the native side cannot be trusted on
+  /// every ABI (an arm64 build running through an x86_64 emulator's translator
+  /// segfaults inside it), so it can be turned off without losing any data.
+  static bool warmImageDerivativesOnDownload = true;
+
   final RemoteObjectStore backend;
   final ArchiveApplyPolicy policy;
   final SyncLogger _logger;
@@ -215,6 +223,8 @@ class ArchiveApplier {
     int diaryChanged = 0;
     int categoryChanged = 0;
     int placeChanged = 0;
+    int cardChanged = 0;
+    int recordChanged = 0;
     int failed = 0;
 
     final legacyAudioNames = <String, Future<String?>>{};
@@ -502,6 +512,75 @@ class ArchiveApplier {
             .placeDownload,
             payload: {'placeId': id, 'placeName': place.name},
           );
+        } else if (key.startsWith(SyncKeys.cardPrefix) ||
+            key.startsWith(SyncKeys.recordPrefix)) {
+          final bridge = CardPackSyncBridge.instance;
+          if (bridge == null) return;
+          final uid = key.substring(2);
+          if (isTombstone) {
+            if (restoring) return;
+            final tombstoneMs = entry.value.timeMs;
+            final localMs = await bridge.localUpdatedMs(key);
+            if (localMs != null && localMs > tombstoneMs) {
+              _logger.info(
+                .cardSkip,
+                reason: .localNewer,
+                payload: {'key': key},
+              );
+              return;
+            }
+            if (localMs != null) {
+              await bridge.applyDeletion(key);
+              cardChanged++;
+              _logger.info(.cardTombstonePull, payload: {'key': key});
+            }
+            if (trackingId != null) tombstones.markPushed(key, trackingId);
+            return;
+          }
+          final remoteMs = entry.value.timeMs;
+          final localMs = await bridge.localUpdatedMs(key);
+          if (localMs != null && remoteMs <= localMs) {
+            skipped++;
+            _logger.info(.cardSkip, reason: .upToDate, payload: {'key': key});
+            return;
+          }
+          final bytes = await backend.readObject(
+            key.startsWith(SyncKeys.cardPrefix)
+                ? SyncKeys.cardObjectPath(uid)
+                : SyncKeys.recordObjectPath(uid),
+          );
+          if (bytes == null) return;
+          final decoded = await (await _cipher()).decode(bytes);
+          final item = CardSyncItem.fromJson(decoded);
+          if (item == null || item.key != key) {
+            failed++;
+            _logger.error(.cardDownload, payload: {'key': key});
+            return;
+          }
+          // Pictures first, so the row never lands pointing at a missing file.
+          for (final hash in item.blobs.values) {
+            if (hash.isEmpty || bridge.hasBlob(hash)) continue;
+            final encrypted = await backend.readObject(
+              SyncKeys.cardBlobPath(hash),
+            );
+            if (encrypted == null) continue;
+            await bridge.writeBlob(
+              hash,
+              await (await _cipher()).decryptBytes(encrypted),
+            );
+          }
+          if (item.isCard) {
+            await bridge.applyCard(item);
+            cardChanged++;
+          } else {
+            await bridge.applyRecord(item);
+            recordChanged++;
+          }
+          tombstones.remove(key);
+          _logger.info(
+            .cardDownload,
+            payload: {'key': key, 'bytes': bytes.length},
+          );
         }
       } catch (e) {
         failed++;
@@ -545,6 +624,8 @@ class ArchiveApplier {
         'diaryCount': diaryChanged,
         'categoryCount': categoryChanged,
         'placeCount': placeChanged,
+        'cardCount': cardChanged,
+        'recordCount': recordChanged,
         'mediaCount': _mediaDownloaded,
         'failed': failed,
         'mediaFailed': _mediaFailed,
@@ -564,6 +645,8 @@ class ArchiveApplier {
         categories: categoryChanged,
         places: placeChanged,
         mediaFiles: _mediaDownloaded,
+        cards: cardChanged,
+        records: recordChanged,
       ),
       elapsed: sw.elapsed,
       warning: warnings.isEmpty ? null : warnings,
@@ -695,7 +778,9 @@ class ArchiveApplier {
         payload: {'type': type, 'filename': filename, 'bytes': bytes},
       );
       _mediaDownloaded++;
-      if (type == MediaType.image.value && localPath != null) {
+      if (type == MediaType.image.value &&
+          localPath != null &&
+          warmImageDerivativesOnDownload) {
         unawaited(FastImageDerivatives.warm(localPath));
       }
     } catch (e) {

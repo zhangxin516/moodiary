@@ -1291,6 +1291,11 @@ IconData _kindIcon(SyncEventKind kind) => switch (kind) {
   .placeSkip => LucideIcons.skipForward,
   .placeTombstonePush => LucideIcons.eraser,
   .placeTombstonePull => LucideIcons.trash2,
+  .cardUpload => LucideIcons.creditCard,
+  .cardDownload => LucideIcons.creditCard,
+  .cardSkip => LucideIcons.skipForward,
+  .cardTombstonePush => LucideIcons.eraser,
+  .cardTombstonePull => LucideIcons.trash2,
   .mediaUpload => LucideIcons.cloudUpload,
   .mediaDownload => LucideIcons.cloudDownload,
   .mediaSkip => LucideIcons.skipForward,
@@ -1323,6 +1328,11 @@ String _kindLabel(Translations l10n, SyncEventKind kind) => switch (kind) {
   .placeSkip => l10n.sync.kindPlaceSkip,
   .placeTombstonePush => l10n.sync.kindPlaceTombstonePush,
   .placeTombstonePull => l10n.sync.kindPlaceTombstonePull,
+  .cardUpload => l10n.sync.kindCardUpload,
+  .cardDownload => l10n.sync.kindCardDownload,
+  .cardSkip => l10n.sync.kindCardSkip,
+  .cardTombstonePush => l10n.sync.kindCardTombstonePush,
+  .cardTombstonePull => l10n.sync.kindCardTombstonePull,
   .mediaUpload => l10n.sync.kindMediaUpload,
   .mediaDownload => l10n.sync.kindMediaDownload,
   .mediaSkip => l10n.sync.kindMediaSkip,
@@ -1366,6 +1376,11 @@ String? _subjectOf(Translations l10n, SyncEvent event) {
     .placeSkip ||
     .placeTombstonePush ||
     .placeTombstonePull => str('placeName') ?? str('placeId') ?? str('key'),
+    .cardUpload ||
+    .cardDownload ||
+    .cardSkip ||
+    .cardTombstonePush ||
+    .cardTombstonePull => str('key') ?? str('cardUid') ?? str('recordUid'),
     .mediaUpload || .mediaDownload || .mediaSkip => str('filename'),
     .mediaDelete => str('ref') ?? str('filename'),
     .reCipher =>

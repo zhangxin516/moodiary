@@ -14,22 +14,25 @@ import 'package:mui/mui.dart';
 
 import 'mood_upgrade_notice.dart';
 
-enum _ShellTab { diary, assistant, cardPack, me }
+/// Dock order. The card pack sits where the diary used to be, and the diary
+/// takes the card pack's old slot — the two swapped places, everything else
+/// keeps its position.
+enum _ShellTab { cardPack, assistant, diary, me }
 
 List<MNavDestination> _navDestinations(BuildContext context) {
   final l10n = context.l10n;
   return [
     MNavDestination(
-      icon: const Icon(LucideIcons.bookText),
-      label: l10n.app.homeNavigatorDiary,
+      icon: const Icon(LucideIcons.walletMinimal),
+      label: l10n.app.cardPackTitle,
     ),
     MNavDestination(
       icon: const Icon(LucideIcons.astroid),
       label: l10n.app.homeNavigatorAssistant,
     ),
     MNavDestination(
-      icon: const Icon(LucideIcons.walletMinimal),
-      label: l10n.app.cardPackTitle,
+      icon: const Icon(LucideIcons.bookText),
+      label: l10n.app.homeNavigatorDiary,
     ),
     MNavDestination(
       icon: const Icon(LucideIcons.circleUser),
@@ -61,9 +64,9 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
   final _cardPackKey = GlobalKey<CardPackPageState>();
 
   late final List<Widget> _pages = [
-    DiaryHomePage(onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer()),
-    const AssistantSessionListPage(),
     CardPackPage(key: _cardPackKey),
+    const AssistantSessionListPage(),
+    DiaryHomePage(onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer()),
     const MePage(),
   ];
 

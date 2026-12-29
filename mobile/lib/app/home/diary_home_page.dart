@@ -4,6 +4,7 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_di/moodiary_di.dart';
 import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_mobile/app/common/scroll_affordances.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
@@ -51,6 +52,7 @@ class _DiaryListViewState extends ConsumerState<_DiaryListView> {
       curve: Curves.easeOutCubic,
     );
   }
+
   Widget _buildDiaryView(DiaryFilter filter) {
     return ValueListenableBuilder(
       valueListenable: MoodiaryKVs.homeViewMode.getNotifier(),
@@ -112,11 +114,8 @@ class _DiaryListViewState extends ConsumerState<_DiaryListView> {
           child: Stack(
             children: [
               Positioned.fill(child: body),
-              _BackToTopButton(
-                visible: _showBackToTop,
-                onTap: _backToTop,
-              ),
-              _FastScrollRail(controller: _scroll),
+              BackToTopButton(visible: _showBackToTop, onTap: _backToTop),
+              FastScrollRail(controller: _scroll),
             ],
           ),
         ),
@@ -216,7 +215,6 @@ class _DiaryListViewState extends ConsumerState<_DiaryListView> {
     } else {
       toast.success(message: l10n.app.homeMovedToRecycle(count: n));
     }
-
   }
 
   Future<void> _moveSelected() async {
@@ -422,166 +420,5 @@ class DiaryHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _DiaryListView(onOpenDrawer: onOpenDrawer);
-  }
-}
-
-/// Floating "back to top" bubble: fades in once the feed is past a screenful.
-class _BackToTopButton extends StatelessWidget {
-  const _BackToTopButton({required this.visible, required this.onTap});
-
-  final bool visible;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.theme.colors;
-    return Positioned(
-      right: 16,
-      // Clear of the dock: the shell reserves ~96 plus the system inset.
-      bottom: 104 + MediaQuery.paddingOf(context).bottom,
-      child: IgnorePointer(
-        ignoring: !visible,
-        child: AnimatedScale(
-          scale: visible ? 1 : 0.6,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutBack,
-          child: AnimatedOpacity(
-            opacity: visible ? 1 : 0,
-            duration: const Duration(milliseconds: 160),
-            child: Semantics(
-              button: true,
-              label: context.l10n.app.homeBackToTop,
-              child: Material(
-                color: colors.surfaceContainerHigh,
-                elevation: 4,
-                shadowColor: colors.shadow.withValues(alpha: 0.28),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onTap,
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: Icon(
-                      LucideIcons.arrowUp,
-                      size: 20,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A slim drag rail on the right edge: hold and slide to jump through the feed.
-class _FastScrollRail extends StatefulWidget {
-  const _FastScrollRail({required this.controller});
-
-  final ScrollController controller;
-
-  @override
-  State<_FastScrollRail> createState() => _FastScrollRailState();
-}
-
-class _FastScrollRailState extends State<_FastScrollRail> {
-  double? _fraction;
-
-  void _jumpTo(double fraction) {
-    final controller = widget.controller;
-    if (!controller.hasClients) return;
-    final position = controller.position;
-    final max = position.maxScrollExtent;
-    if (max <= 0) return;
-    controller.jumpTo((max * fraction).clamp(0.0, max));
-  }
-
-  void _updateFrom(double localY, double trackHeight) {
-    if (trackHeight <= 0) return;
-    final fraction = (localY / trackHeight).clamp(0.0, 1.0);
-    setState(() => _fraction = fraction);
-    _jumpTo(fraction);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.theme.colors;
-    final dragging = _fraction != null;
-    final trackHeight = MediaQuery.sizeOf(context).height * 0.38;
-    return Positioned(
-      right: 0,
-      top: 0,
-      bottom: 0,
-      child: Center(
-        child: SizedBox(
-          width: 26,
-          height: trackHeight,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragStart: (details) =>
-                _updateFrom(details.localPosition.dy, trackHeight),
-            onVerticalDragUpdate: (details) =>
-                _updateFrom(details.localPosition.dy, trackHeight),
-            onVerticalDragEnd: (_) => setState(() => _fraction = null),
-            onVerticalDragCancel: () => setState(() => _fraction = null),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // The visible rail is thin; the 26px hit box is what makes it
-                // grabbable without eating taps on the list.
-                AnimatedOpacity(
-                  opacity: dragging ? 1 : 0.45,
-                  duration: const Duration(milliseconds: 140),
-                  child: Container(
-                    width: 4,
-                    height: trackHeight,
-                    decoration: BoxDecoration(
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                if (dragging)
-                  Positioned(
-                    top: ((_fraction ?? 0) * trackHeight).clamp(
-                      0.0,
-                      trackHeight - 24,
-                    ),
-                    child: Container(
-                      width: 12,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ),
-                if (dragging)
-                  Positioned(
-                    right: 26,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '${((_fraction ?? 0) * 100).round()}%',
-                        style: context.theme.typography.labelSmall.onSurface,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

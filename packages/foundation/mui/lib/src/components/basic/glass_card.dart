@@ -15,6 +15,7 @@ class MGlassCard extends StatelessWidget {
     this.padding,
     this.clipBehavior,
     this.onTap,
+    this.onLongPress,
     this.radius = MuiRadius.lg,
   });
 
@@ -28,6 +29,7 @@ class MGlassCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final Clip? clipBehavior;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final BorderRadius radius;
 
   @override
@@ -35,7 +37,8 @@ class MGlassCard extends StatelessWidget {
     final colors = context.theme.colors;
     final dark = colors.brightness == Brightness.dark;
     final base =
-        color ?? (dark ? colors.surfaceContainerHigh : colors.surfaceContainerLow);
+        color ??
+        (dark ? colors.surfaceContainerHigh : colors.surfaceContainerLow);
     final shape = RoundedRectangleBorder(borderRadius: radius);
 
     Widget pane = DecoratedBox(
@@ -46,9 +49,11 @@ class MGlassCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             base.withValues(alpha: dark ? 0.82 : 0.94),
-            Color.lerp(base, colors.surface, 0.45)!.withValues(
-              alpha: dark ? 0.70 : 0.90,
-            ),
+            Color.lerp(
+              base,
+              colors.surface,
+              0.45,
+            )!.withValues(alpha: dark ? 0.70 : 0.90),
           ],
         ),
         shadows: [
@@ -89,12 +94,16 @@ class MGlassCard extends StatelessWidget {
     );
 
     if (clipBehavior == Clip.antiAlias || clipBehavior == Clip.hardEdge) {
-      pane = ClipPath(clipper: ShapeBorderClipper(shape: shape), child: pane);
+      pane = ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
+        child: pane,
+      );
     }
 
-    if (onTap != null) {
+    if (onTap != null || onLongPress != null) {
       pane = MInkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: radius,
         child: pane,
       );

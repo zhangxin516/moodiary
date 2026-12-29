@@ -50,7 +50,29 @@ class MoodiaryDatabase extends _$MoodiaryDatabase {
     );
     final db = MoodiaryDatabase._(executor);
     await db.customSelect('SELECT 1').get();
+    await db._ensureSessionArchiveColumn();
     return db;
+  }
+
+  /// The AI-session archive flag (加在 schema v3 之后的一列).
+  ///
+  /// 本机这份 checkout 的 codegen 跑不起来：json_serializable 6.14.1 与
+  /// source_helper 1.4.0 声明了同名扩展，build_runner 的 AOT entrypoint 编译失败，
+  /// 所以没法重新生成 drift 的表代码。这里用幂等 SQL 在 open 时补列：
+  /// 只增不改，drift 依旧只 select 它认识的列，旧库首次启动自动升级。
+  /// 等 codegen 恢复后，把这里挪回正式的 migration step 即可。
+  Future<void> _ensureSessionArchiveColumn() async {
+    final columns = await customSelect('PRAGMA table_info(chat_sessions)')
+        .get();
+    if (columns.any((row) => row.read<String>('name') == 'archived')) return;
+    await customStatement(
+      'ALTER TABLE chat_sessions '
+      "ADD COLUMN archived INTEGER NOT NULL DEFAULT 0",
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_chat_sessions_archived '
+      'ON chat_sessions (archived, updated_at DESC)',
+    );
   }
 
   static void _setupConnection(sqlite3.Database db) {

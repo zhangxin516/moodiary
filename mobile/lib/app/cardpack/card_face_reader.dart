@@ -74,9 +74,7 @@ Rules:
       model: route.modelId,
       systemPrompt: _systemPrompt,
       maxTokens: 500,
-      history: [
-        AssistantMessage.user('Read this card.', imagePath: imagePath),
-      ],
+      history: [AssistantMessage.user('Read this card.', imagePath: imagePath)],
       tools: false,
     );
 

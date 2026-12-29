@@ -45,10 +45,11 @@ class GlassSettingsScope extends StatelessWidget {
 /// Two sliders per brightness: how much tint sits over the backdrop, and how
 /// far the backdrop is blurred.
 Future<void> showGlassSettingsSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  // Every sheet in the app goes through MSheet: same glass, same corner radius,
+  // same top inset. A raw showModalBottomSheet here used to look like a
+  // different app.
+  return MSheet.show<void>(
+    context,
     builder: (_) => const _GlassSettingsSheet(),
   );
 }
@@ -61,7 +62,7 @@ class _GlassSettingsSheet extends StatelessWidget {
     final l10n = context.l10n.app;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,31 +227,30 @@ class _GlassPreview extends StatelessWidget {
             valueListenable: MoodiaryKVs.glassBlurLight.getNotifier(),
             builder: (context, lightBlur, _) => ValueListenableBuilder<double>(
               valueListenable: MoodiaryKVs.glassTintDark.getNotifier(),
-              builder: (context, darkTint, _) =>
-                  ValueListenableBuilder<double>(
-                    valueListenable: MoodiaryKVs.glassBlurDark.getNotifier(),
-                    builder: (context, darkBlur, _) => Row(
-                      children: [
-                        Expanded(
-                          child: _PreviewPane(
-                            dark: false,
-                            tint: lightTint,
-                            blur: lightBlur,
-                            label: l10n.glassLightMode,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _PreviewPane(
-                            dark: true,
-                            tint: darkTint,
-                            blur: darkBlur,
-                            label: l10n.glassDarkMode,
-                          ),
-                        ),
-                      ],
+              builder: (context, darkTint, _) => ValueListenableBuilder<double>(
+                valueListenable: MoodiaryKVs.glassBlurDark.getNotifier(),
+                builder: (context, darkBlur, _) => Row(
+                  children: [
+                    Expanded(
+                      child: _PreviewPane(
+                        dark: false,
+                        tint: lightTint,
+                        blur: lightBlur,
+                        label: l10n.glassLightMode,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _PreviewPane(
+                        dark: true,
+                        tint: darkTint,
+                        blur: darkBlur,
+                        label: l10n.glassDarkMode,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -298,7 +298,11 @@ class _PreviewPane extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF7C5CFF), Color(0xFF12B5A5), Color(0xFFFFB347)],
+                  colors: [
+                    Color(0xFF7C5CFF),
+                    Color(0xFF12B5A5),
+                    Color(0xFFFFB347),
+                  ],
                 ),
               ),
             ),
@@ -325,8 +329,11 @@ class _PreviewPane extends StatelessWidget {
               top: 44,
               child: DecoratedBox(
                 decoration: ShapeDecoration(
-                  color: Color.lerp(base, _tintTowards, 0.18 + 0.4 * tone)!
-                      .withValues(alpha: 0.55 + 0.35 * tone),
+                  color: Color.lerp(
+                    base,
+                    _tintTowards,
+                    0.18 + 0.4 * tone,
+                  )!.withValues(alpha: 0.55 + 0.35 * tone),
                   shape: RoundedRectangleBorder(borderRadius: MuiRadius.md),
                 ),
                 child: Padding(
@@ -336,10 +343,8 @@ class _PreviewPane extends StatelessWidget {
                   ),
                   child: Text(
                     '1234 5678',
-                    style: context.theme.typography.bodySmall.onSurface.copyWith(
-                      color: onPane,
-                      fontFamily: 'monospace',
-                    ),
+                    style: context.theme.typography.bodySmall.onSurface
+                        .copyWith(color: onPane, fontFamily: 'monospace'),
                   ),
                 ),
               ),
@@ -350,13 +355,16 @@ class _PreviewPane extends StatelessWidget {
               bottom: 10,
               child: DecoratedBox(
                 decoration: ShapeDecoration(
-                  color: Color.lerp(base, _tintTowards, 0.14 + 0.4 * tone)!
-                      .withValues(alpha: 0.5 + 0.35 * tone),
+                  color: Color.lerp(
+                    base,
+                    _tintTowards,
+                    0.14 + 0.4 * tone,
+                  )!.withValues(alpha: 0.5 + 0.35 * tone),
                   shape: const StadiumBorder(),
                 ),
                 child: const SizedBox(height: 24),
               ),
-            ),            // Drawn last so it sits above the glass, not behind the blur.
+            ), // Drawn last so it sits above the glass, not behind the blur.
             Positioned(
               left: 10,
               top: 8,
@@ -372,9 +380,8 @@ class _PreviewPane extends StatelessWidget {
                   ),
                   child: Text(
                     label,
-                    style: context.theme.typography.labelSmall.onSurface.copyWith(
-                      color: const Color(0xFFFFFFFF),
-                    ),
+                    style: context.theme.typography.labelSmall.onSurface
+                        .copyWith(color: const Color(0xFFFFFFFF)),
                   ),
                 ),
               ),

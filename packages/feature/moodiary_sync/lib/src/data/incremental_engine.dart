@@ -11,6 +11,7 @@ import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_platform/moodiary_platform.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_sync/src/data/archive_apply.dart';
+import 'package:moodiary_sync/src/data/card_pack_sync.dart';
 import 'package:moodiary_sync/src/data/codec.dart';
 import 'package:moodiary_sync/src/data/media_refs.dart';
 import 'package:moodiary_sync/src/data/model/manifest.dart';
@@ -474,6 +475,112 @@ class IncrementalSyncEngine {
 
     await runPooled(places, concurrency, pushOnePlace);
 
+    // ── card pack ────────────────────────────────────────────────────────────
+    // The card pack lives in its own database and reaches the engine through a
+    // bridge, so nothing here knows what a card is. Images travel as content
+    // addressed blobs: one object per hash, shared by every card that shows the
+    // same picture, and only uploaded the first time it is seen.
+    final cardBridge = CardPackSyncBridge.instance;
+    int cardChanged = 0;
+    int recordChanged = 0;
+
+    Future<void> pushOneCardItem(CardSyncItem item) async {
+      if (_cancellation.isRequested) return;
+      final key = item.key;
+      final remoteEntry = manifest.entries[key];
+      final remoteMs = remoteEntry?.timeMs;
+      try {
+        // Pictures FIRST, before the "row unchanged" shortcut. A card uploaded
+        // by an older build carries hashes but no image objects, and its row
+        // never changes again — skipping here would strand those pictures
+        // forever. Uploading is idempotent: existing objects are a single stat.
+        var uploadedBlob = false;
+        for (final entry in item.blobs.entries) {
+          final hash = entry.value;
+          if (hash.isEmpty) continue;
+          try {
+            if (await backend.statObject(SyncKeys.cardBlobPath(hash)) != null) {
+              continue;
+            }
+          } catch (_) {
+            // A backend that errors on stat is treated as "not there yet"; the
+            // upload below is idempotent.
+          }
+          final plain = await cardBridge!.readBlob(hash);
+          if (plain == null) {
+            _logger.warn(
+              .mediaSkip,
+              reason: .localMissing,
+              payload: {'type': 'card', 'filename': hash},
+            );
+            continue;
+          }
+          final encrypted = await (await _cipher()).encryptBytes(plain);
+          await backend.writeObject(SyncKeys.cardBlobPath(hash), encrypted);
+          uploadedBlob = true;
+          _logger.info(
+            .mediaUpload,
+            payload: {'type': 'card', 'filename': hash, 'bytes': plain.length},
+          );
+        }
+
+        final rowUnchanged = remoteMs != null && item.updatedMs <= remoteMs;
+        if (rowUnchanged && !uploadedBlob) {
+          _logger.info(.cardSkip, reason: .upToDate, payload: {'key': key});
+          return;
+        }
+
+        // A backfilled picture has to bump the entry, otherwise the devices
+        // that already pulled this row would never ask for it again.
+        final timeMs = rowUnchanged && uploadedBlob ? remoteMs + 1 : item.updatedMs;
+        final outgoing = timeMs == item.updatedMs
+            ? item
+            : CardSyncItem(
+                key: item.key,
+                updatedMs: timeMs,
+                payload: item.payload,
+                blobs: item.blobs,
+              );
+        final bytes = await (await _cipher()).encode(outgoing.toJson());
+        await backend.writeObject(
+          item.isCard
+              ? SyncKeys.cardObjectPath(item.uid)
+              : SyncKeys.recordObjectPath(item.uid),
+          bytes,
+        );
+        updated.entries[key] = ManifestEntry(timeMs: timeMs);
+        if (item.isCard) {
+          cardChanged++;
+        } else {
+          recordChanged++;
+        }
+        _logger.info(
+          .cardUpload,
+          payload: {'key': key, 'bytes': bytes.length},
+        );
+      } catch (e) {
+        failed++;
+        _logger.error(
+          .cardUpload,
+          payload: {'key': key, 'detail': e.toString()},
+        );
+      }
+    }
+
+    if (cardBridge != null) {
+      try {
+        final cardItems = await cardBridge.exportCards();
+        final recordItems = await cardBridge.exportRecords();
+        await runPooled([...cardItems, ...recordItems], concurrency, pushOneCardItem);
+      } catch (e) {
+        // A broken bridge must never sink a diary sync.
+        _logger.warn(
+          .error,
+          payload: {'scope': 'cardpack', 'detail': e.toString()},
+        );
+      }
+    }
+
     void pushOneTombstone(SyncTombstone t) {
       final key = t.key;
       final remoteEntry = manifest.entries[key];
@@ -497,6 +604,16 @@ class IncrementalSyncEngine {
           SyncEventKind.placeSkip,
           SyncEventKind.placeTombstonePush,
           'placeId',
+        ),
+        .card => (
+          SyncEventKind.cardSkip,
+          SyncEventKind.cardTombstonePush,
+          'cardUid',
+        ),
+        .record => (
+          SyncEventKind.cardSkip,
+          SyncEventKind.cardTombstonePush,
+          'recordUid',
         ),
       };
       if (remoteEntry == null || remoteEntry.deleted) {
@@ -532,6 +649,12 @@ class IncrementalSyncEngine {
         case .place:
           deferredObjectDeletes.add(SyncKeys.placeObjectPath(t.entityId));
           placeChanged++;
+        case .card:
+          deferredObjectDeletes.add(SyncKeys.cardObjectPath(t.entityId));
+          cardChanged++;
+        case .record:
+          deferredObjectDeletes.add(SyncKeys.recordObjectPath(t.entityId));
+          recordChanged++;
       }
       if (trackingId != null) tombstones.markPushed(key, trackingId);
       _logger.info(
@@ -546,7 +669,11 @@ class IncrementalSyncEngine {
       pushOneTombstone(t);
     }
 
-    if (diaryChanged > 0 || categoryChanged > 0 || placeChanged > 0) {
+    if (diaryChanged > 0 ||
+        categoryChanged > 0 ||
+        placeChanged > 0 ||
+        cardChanged > 0 ||
+        recordChanged > 0) {
       final token = _newWriteToken();
       final manifestBytes = await (await _cipher()).encode(
         updated.withWriteToken(token).toJson(),
@@ -599,6 +726,8 @@ class IncrementalSyncEngine {
         'diaryCount': diaryChanged,
         'categoryCount': categoryChanged,
         'placeCount': placeChanged,
+        'cardCount': cardChanged,
+        'recordCount': recordChanged,
         'mediaCount': _mediaUploaded,
         'failed': failed,
         'cancelled': stopped,
@@ -616,6 +745,8 @@ class IncrementalSyncEngine {
         categories: categoryChanged,
         places: placeChanged,
         mediaFiles: _mediaUploaded,
+        cards: cardChanged,
+        records: recordChanged,
       ),
       elapsed: sw.elapsed,
       warning: warnings.isEmpty ? null : warnings,

@@ -19,7 +19,8 @@ String recordIdentity({
 }) {
   // Field order is not identity: reordering rows must not look like a new
   // record on the next restore.
-  final parts = [for (final field in fields) '${field.$1.trim()}=${field.$2.trim()}']
-    ..sort();
+  final parts = [
+    for (final field in fields) '${field.$1.trim()}=${field.$2.trim()}',
+  ]..sort();
   return [title.trim(), group.trim(), parts.join('\u0002')].join('\u0001');
 }

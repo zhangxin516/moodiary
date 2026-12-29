@@ -111,20 +111,22 @@ Rules:
     if (list is! List) return const [];
 
     return [
-      for (final item in list)
-        if (item is Map)
-          ImportedRecord(
-            title: (item['title'] ?? '').toString().trim(),
-            group: (item['group'] ?? '').toString().trim(),
-            fields: [
-              for (final field in (item['fields'] as List? ?? const []))
-                if (field is Map)
-                  CardField(
-                    name: (field['name'] ?? '').toString().trim(),
-                    value: (field['value'] ?? '').toString().trim(),
-                  ),
-            ].where((field) => !field.isEmpty).toList(),
-          ),
-    ].where((record) => record.fields.isNotEmpty || record.title.isNotEmpty).toList();
+          for (final item in list)
+            if (item is Map)
+              ImportedRecord(
+                title: (item['title'] ?? '').toString().trim(),
+                group: (item['group'] ?? '').toString().trim(),
+                fields: [
+                  for (final field in (item['fields'] as List? ?? const []))
+                    if (field is Map)
+                      CardField(
+                        name: (field['name'] ?? '').toString().trim(),
+                        value: (field['value'] ?? '').toString().trim(),
+                      ),
+                ].where((field) => !field.isEmpty).toList(),
+              ),
+        ]
+        .where((record) => record.fields.isNotEmpty || record.title.isNotEmpty)
+        .toList();
   }
 }
